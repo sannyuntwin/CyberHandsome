@@ -1,0 +1,102 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: mini-edr-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: edradmin
+      MONGO_INITDB_ROOT_PASSWORD: edrpassword123
+      MONGO_INITDB_DATABASE: mini_edr
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./mongodb/init:/docker-entrypoint-initdb.d
+    networks:
+      - edr-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mini-edr-backend
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://edradmin:edrpassword123@mongodb:27017/mini_edr?authSource=admin
+      DB_NAME: mini_edr
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - edr-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # React Dashboard
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: mini-edr-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - edr-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Agent (Example - runs in container for testing)
+  # Note: In production, agents would run on actual endpoints
+  agent-example:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    container_name: mini-edr-agent-example
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8080
+      DEVICE_ID: agent-example-container
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - edr-network
+    # This is just for demonstration - in production agents run on actual machines
+    profiles:
+      - testing
+
+volumes:
+  mongodb_data:
+    driver: local
+
+networks:
+  edr-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
