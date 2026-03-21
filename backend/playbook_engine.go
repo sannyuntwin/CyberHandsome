@@ -5,24 +5,24 @@ import (
 	"time"
 )
 
-// SimplePlaybookEngine provides basic playbook automation
-type SimplePlaybookEngine struct {
-	playbooks map[string]SimplePlaybook
+// PlaybookEngine provides basic playbook automation
+type PlaybookEngine struct {
+	playbooks map[string]Playbook
 	isRunning bool
 }
 
-// SimplePlaybook represents a basic playbook
-type SimplePlaybook struct {
+// Playbook represents a basic playbook
+type Playbook struct {
 	ID          string                 `json:"id"`
 	Name        string                 `json:"name"`
 	Description string                 `json:"description"`
-	Actions    []SimplePlaybookAction  `json:"actions"`
+	Actions    []PlaybookAction  `json:"actions"`
 	Enabled     bool                   `json:"enabled"`
 	CreatedAt   time.Time              `json:"created_at"`
 }
 
-// SimplePlaybookAction represents a basic action
-type SimplePlaybookAction struct {
+// PlaybookAction represents a basic action
+type PlaybookAction struct {
 	ID          string                 `json:"id"`
 	Name        string                 `json:"name"`
 	Type        string                 `json:"type"`
@@ -30,39 +30,39 @@ type SimplePlaybookAction struct {
 	Timeout     time.Duration          `json:"timeout"`
 }
 
-// NewSimplePlaybookEngine creates a new simple playbook engine
-func NewSimplePlaybookEngine() *SimplePlaybookEngine {
-	return &SimplePlaybookEngine{
-		playbooks: make(map[string]SimplePlaybook),
+// NewPlaybookEngine creates a new playbook engine
+func NewPlaybookEngine() *PlaybookEngine {
+	return &PlaybookEngine{
+		playbooks: make(map[string]Playbook),
 		isRunning: false,
 	}
 }
 
 // Start starts the playbook engine
-func (spe *SimplePlaybookEngine) Start() error {
-	if spe.isRunning {
+func (pe *PlaybookEngine) Start() error {
+	if pe.isRunning {
 		return fmt.Errorf("playbook engine is already running")
 	}
 	
-	spe.isRunning = true
-	spe.loadDefaultPlaybooks()
+	pe.isRunning = true
+	pe.loadDefaultPlaybooks()
 	
 	return nil
 }
 
 // Stop stops the playbook engine
-func (spe *SimplePlaybookEngine) Stop() {
-	spe.isRunning = false
+func (pe *PlaybookEngine) Stop() {
+	pe.isRunning = false
 }
 
 // loadDefaultPlaybooks loads default playbooks
-func (spe *SimplePlaybookEngine) loadDefaultPlaybooks() {
+func (pe *PlaybookEngine) loadDefaultPlaybooks() {
 	// Malware containment playbook
-	malwarePlaybook := SimplePlaybook{
+	malwarePlaybook := Playbook{
 		ID:          "playbook-malware-containment",
 		Name:        "Malware Containment",
 		Description: "Automated response for malware detection",
-		Actions: []SimplePlaybookAction{
+		Actions: []PlaybookAction{
 			{
 				ID:         "isolate-endpoint",
 				Name:       "Isolate Infected Endpoint",
@@ -100,11 +100,11 @@ func (spe *SimplePlaybookEngine) loadDefaultPlaybooks() {
 	}
 	
 	// Phishing response playbook
-	phishingPlaybook := SimplePlaybook{
+	phishingPlaybook := Playbook{
 		ID:          "playbook-phishing-response",
 		Name:        "Phishing Response",
 		Description: "Automated response for phishing attacks",
-		Actions: []SimplePlaybookAction{
+		Actions: []PlaybookAction{
 			{
 				ID:         "block-sender",
 				Name:       "Block Phishing Sender",
@@ -131,31 +131,31 @@ func (spe *SimplePlaybookEngine) loadDefaultPlaybooks() {
 		CreatedAt: time.Now(),
 	}
 	
-	spe.playbooks[malwarePlaybook.ID] = malwarePlaybook
-	spe.playbooks[phishingPlaybook.ID] = phishingPlaybook
+	pe.playbooks[malwarePlaybook.ID] = malwarePlaybook
+	pe.playbooks[phishingPlaybook.ID] = phishingPlaybook
 }
 
 // ListPlaybooks returns all playbooks
-func (spe *SimplePlaybookEngine) ListPlaybooks() []SimplePlaybook {
-	var playbooks []SimplePlaybook
-	for _, playbook := range spe.playbooks {
+func (pe *PlaybookEngine) ListPlaybooks() []Playbook {
+	var playbooks []Playbook
+	for _, playbook := range pe.playbooks {
 		playbooks = append(playbooks, playbook)
 	}
 	return playbooks
 }
 
 // GetPlaybook returns a specific playbook
-func (spe *SimplePlaybookEngine) GetPlaybook(id string) (SimplePlaybook, error) {
-	playbook, exists := spe.playbooks[id]
+func (pe *PlaybookEngine) GetPlaybook(id string) (Playbook, error) {
+	playbook, exists := pe.playbooks[id]
 	if !exists {
-		return SimplePlaybook{}, fmt.Errorf("playbook not found: %s", id)
+		return Playbook{}, fmt.Errorf("playbook not found: %s", id)
 	}
 	return playbook, nil
 }
 
 // ExecutePlaybook executes a playbook
-func (spe *SimplePlaybookEngine) ExecutePlaybook(id string, triggerData map[string]interface{}, executedBy string) (string, error) {
-	playbook, exists := spe.playbooks[id]
+func (pe *PlaybookEngine) ExecutePlaybook(id string, triggerData map[string]interface{}, executedBy string) (string, error) {
+	playbook, exists := pe.playbooks[id]
 	if !exists {
 		return "", fmt.Errorf("playbook not found: %s", id)
 	}
@@ -168,13 +168,13 @@ func (spe *SimplePlaybookEngine) ExecutePlaybook(id string, triggerData map[stri
 	executionID := fmt.Sprintf("exec-%s-%d", id, time.Now().Unix())
 	
 	// Execute actions asynchronously
-	go spe.executePlaybookAsync(executionID, playbook, triggerData)
+	go pe.executePlaybookAsync(executionID, playbook, triggerData)
 	
 	return executionID, nil
 }
 
 // executePlaybookAsync executes a playbook asynchronously
-func (spe *SimplePlaybookEngine) executePlaybookAsync(executionID string, playbook SimplePlaybook, triggerData map[string]interface{}) {
+func (pe *PlaybookEngine) executePlaybookAsync(executionID string, playbook Playbook, triggerData map[string]interface{}) {
 	fmt.Printf("Executing playbook %s with execution ID %s\n", playbook.ID, executionID)
 	
 	// Execute each action
@@ -196,18 +196,18 @@ func (spe *SimplePlaybookEngine) executePlaybookAsync(executionID string, playbo
 }
 
 // GetStatistics returns playbook engine statistics
-func (spe *SimplePlaybookEngine) GetStatistics() map[string]interface{} {
+func (pe *PlaybookEngine) GetStatistics() map[string]interface{} {
 	return map[string]interface{}{
-		"total_playbooks":     len(spe.playbooks),
-		"enabled_playbooks":   spe.getEnabledPlaybookCount(),
-		"is_running":         spe.isRunning,
+		"total_playbooks":     len(pe.playbooks),
+		"enabled_playbooks":   pe.getEnabledPlaybookCount(),
+		"is_running":         pe.isRunning,
 	}
 }
 
 // getEnabledPlaybookCount returns number of enabled playbooks
-func (spe *SimplePlaybookEngine) getEnabledPlaybookCount() int {
+func (pe *PlaybookEngine) getEnabledPlaybookCount() int {
 	count := 0
-	for _, playbook := range spe.playbooks {
+	for _, playbook := range pe.playbooks {
 		if playbook.Enabled {
 			count++
 		}

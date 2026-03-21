@@ -33,7 +33,7 @@ type Server struct {
 	haManager        *HAManager
 	mlDetection      *MLDetection
 	threatIntel      *ThreatIntelManager
-	playbookEngine   *SimplePlaybookEngine
+	playbookEngine   *PlaybookEngine
 	responseEngine   *ResponseEngine
 	realTimeAlerts   *RealTimeAlertingSystem
 	forensicsManager   *ForensicsManager
@@ -107,7 +107,7 @@ func NewServer(config *Config) (*Server, error) {
 	threatIntel := NewThreatIntelManager(threatIntelConfig)
 	
 	// Initialize enhanced response automation
-	playbookEngine := NewSimplePlaybookEngine()
+	playbookEngine := NewPlaybookEngine()
 	
 	responseEngine := NewResponseEngine()
 	realTimeAlerts := NewRealTimeAlertingSystem(db)

@@ -10,12 +10,18 @@ import (
 
 // ThreatIntelConfig represents threat intelligence configuration
 type ThreatIntelConfig struct {
-	Enabled         bool          `json:"enabled"`
-	Feeds           []ThreatFeed `json:"feeds"`
-	UpdateInterval  time.Duration `json:"update_interval"`
-	CacheTimeout    time.Duration `json:"cache_timeout"`
-	RetryAttempts   int           `json:"retry_attempts"`
-	RetryDelay     time.Duration `json:"retry_delay"`
+	Enabled              bool          `json:"enabled"`
+	Feeds               []ThreatFeed `json:"feeds"`
+	UpdateInterval       time.Duration `json:"update_interval"`
+	CacheTimeout        time.Duration `json:"cache_timeout"`
+	RetryAttempts       int           `json:"retry_attempts"`
+	RetryDelay         time.Duration `json:"retry_delay"`
+	RetentionPeriod     time.Duration `json:"retention_period"`
+	MaxIOCsPerFeed     int           `json:"max_iocs_per_feed"`
+	APIKeys            map[string]string `json:"api_keys"`
+	FeedsEnabled       []string      `json:"feeds_enabled"`
+	AutoEnrich         bool          `json:"auto_enrich"`
+	ReputationThreshold float64       `json:"reputation_threshold"`
 }
 
 // ThreatFeed represents a threat intelligence feed
