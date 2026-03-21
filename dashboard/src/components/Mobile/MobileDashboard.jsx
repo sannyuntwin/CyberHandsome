@@ -8,17 +8,12 @@ import {
   Shield, 
   Activity, 
   AlertTriangle,
-  CheckCircle,
   Wifi,
   Lock,
   Unlock,
   Package,
   Network,
-  Battery,
-  MapPin,
-  Clock,
-  Eye,
-  Settings
+  MapPin
 } from 'lucide-react';
 
 const MobileDashboard = () => {
@@ -27,7 +22,6 @@ const MobileDashboard = () => {
   const [deviceEvents, setDeviceEvents] = useState([]);
   const [deviceApps, setDeviceApps] = useState([]);
   const [deviceNetwork, setDeviceNetwork] = useState([]);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchMobileDevices();
@@ -42,7 +36,6 @@ const MobileDashboard = () => {
   }, [selectedDevice]);
 
   const fetchMobileDevices = async () => {
-    setLoading(true);
     try {
       const response = await fetch('/api/protected/mobile/devices');
       const data = await response.json();
@@ -52,8 +45,6 @@ const MobileDashboard = () => {
       }
     } catch (error) {
       console.error('Failed to fetch mobile devices:', error);
-    } finally {
-      setLoading(false);
     }
   };
 

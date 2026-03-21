@@ -1,6 +1,6 @@
 import React from 'react'
 import { Button } from './ui/button'
-import { Shield, User, LogOut, Bell } from 'lucide-react'
+import { User, LogOut, Bell } from 'lucide-react'
 
 const Header = ({ user, onLogout }) => {
   return (

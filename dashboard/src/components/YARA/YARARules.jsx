@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Search, Shield } from 'lucide-react'
+import { Search } from 'lucide-react'
 
 const YARARules = () => {
   return (

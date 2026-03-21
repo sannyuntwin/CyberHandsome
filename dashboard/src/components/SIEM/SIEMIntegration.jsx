@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Database, Cloud } from 'lucide-react'
+import { Database } from 'lucide-react'
 
 const SIEMIntegration = () => {
   return (

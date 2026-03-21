@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -8,15 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { 
   Target, 
   Search, 
-  Filter, 
   Plus, 
   Edit, 
   Trash2,
   Shield,
-  AlertTriangle,
   Activity,
   Globe,
-  Download,
   RefreshCw
 } from 'lucide-react';
 
@@ -41,9 +38,15 @@ const ThreatIntelDashboard = () => {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    filterThreats();
-  }, [threats, searchTerm, filterType, filterSeverity]);
+  const fetchStatus = async () => {
+    try {
+      const response = await fetch('/api/protected/threat-intel/status');
+      const data = await response.json();
+      setStatus(data);
+    } catch (error) {
+      console.error('Failed to fetch status:', error);
+    }
+  };
 
   const fetchThreats = async () => {
     setLoading(true);
@@ -58,17 +61,7 @@ const ThreatIntelDashboard = () => {
     }
   };
 
-  const fetchStatus = async () => {
-    try {
-      const response = await fetch('/api/protected/threat-intel/status');
-      const data = await response.json();
-      setStatus(data);
-    } catch (error) {
-      console.error('Failed to fetch status:', error);
-    }
-  };
-
-  const filterThreats = () => {
+  const filterThreats = useCallback(() => {
     let filtered = threats;
 
     if (searchTerm) {
@@ -87,7 +80,11 @@ const ThreatIntelDashboard = () => {
     }
 
     setFilteredThreats(filtered);
-  };
+  }, [threats, searchTerm, filterType, filterSeverity]);
+
+  useEffect(() => {
+    filterThreats();
+  }, [filterThreats]);
 
   const addCustomThreat = async (threatData) => {
     try {
@@ -103,24 +100,6 @@ const ThreatIntelDashboard = () => {
       }
     } catch (error) {
       console.error('Failed to add threat:', error);
-    }
-    return false;
-  };
-
-  const updateThreat = async (threatId, threatData) => {
-    try {
-      const response = await fetch(`/api/protected/threat-intel/threats/${threatId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(threatData)
-      });
-      
-      if (response.ok) {
-        fetchThreats();
-        return true;
-      }
-    } catch (error) {
-      console.error('Failed to update threat:', error);
     }
     return false;
   };

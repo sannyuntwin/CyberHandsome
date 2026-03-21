@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { FileText, Shield } from 'lucide-react'
+import { FileText } from 'lucide-react'
 
 const FileMonitor = () => {
   return (

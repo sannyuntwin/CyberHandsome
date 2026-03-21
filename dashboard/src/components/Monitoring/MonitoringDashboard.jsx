@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Cloud, Activity } from 'lucide-react'
+import { Cloud } from 'lucide-react'
 
 const MonitoringDashboard = () => {
   return (

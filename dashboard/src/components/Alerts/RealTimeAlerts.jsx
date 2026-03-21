@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -33,10 +33,6 @@ const RealTimeAlerts = () => {
     }
   }, [lastMessage]);
 
-  useEffect(() => {
-    filterAlerts();
-  }, [alerts, filter, filterAlerts]);
-
   const fetchAlerts = async () => {
     try {
       const response = await fetch('/api/alerts');
@@ -49,7 +45,7 @@ const RealTimeAlerts = () => {
     }
   };
 
-  const filterAlerts = () => {
+  const filterAlerts = useCallback(() => {
     let filtered = [...alerts];
 
     if (filter.severity !== 'all') {
@@ -72,7 +68,11 @@ const RealTimeAlerts = () => {
     }
 
     setFilteredAlerts(filtered);
-  };
+  }, [alerts, filter]);
+
+  useEffect(() => {
+    filterAlerts();
+  }, [filterAlerts]);
 
   const updateAlertStatus = async (alertId, status) => {
     try {

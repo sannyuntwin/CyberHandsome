@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Zap, Shield } from 'lucide-react'
+import { Zap } from 'lucide-react'
 
 const ResponseEngine = () => {
   return (

@@ -1,24 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
-import { Alert, AlertDescription } from '../ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { 
-  Shield, 
   Activity, 
   Network, 
   FileText, 
   Brain, 
   Target, 
-  Search, 
   Zap,
-  Database,
-  Cloud,
   Smartphone,
   AlertTriangle,
   CheckCircle,
   XCircle,
-  Bell,
   Gavel,
   Users,
   FileCheck

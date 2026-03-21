@@ -7,14 +7,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { 
   Brain, 
   Activity, 
-  TrendingUp, 
   AlertTriangle,
   CheckCircle,
   Clock,
   BarChart3,
   Settings,
   Play,
-  Pause,
   RefreshCw
 } from 'lucide-react';
 

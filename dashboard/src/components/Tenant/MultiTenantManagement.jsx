@@ -16,10 +16,7 @@ import {
   DollarSign, 
   Shield, 
   Activity,
-  Mail,
   Search,
-  Edit,
-  Trash2,
   FileText
 } from 'lucide-react';
 

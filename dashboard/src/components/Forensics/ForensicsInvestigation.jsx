@@ -24,7 +24,6 @@ const ForensicsInvestigation = () => {
   const [cases, setCases] = useState([]);
   const [evidence, setEvidence] = useState([]);
   const [activeTab, setActiveTab] = useState('cases');
-  const [showCreateCase, setShowCreateCase] = useState(false);
   const [newCase, setNewCase] = useState({
     title: '',
     description: '',

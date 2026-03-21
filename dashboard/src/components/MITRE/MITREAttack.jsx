@@ -1,6 +1,6 @@
 import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-import { Target, Shield } from 'lucide-react'
+import { Target } from 'lucide-react'
 
 const MITREAttack = () => {
   return (
