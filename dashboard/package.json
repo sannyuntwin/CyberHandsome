@@ -37,7 +37,8 @@
     "dev": "react-scripts start",
     "test": "react-scripts test",
     "build": "react-scripts build",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "postinstall": "chmod +x node_modules/.bin/react-scripts"
   },
   "eslintConfig": {
     "extends": [
