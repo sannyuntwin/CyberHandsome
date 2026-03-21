@@ -157,10 +157,8 @@ func (s *Server) setupRoutes() *gin.Engine {
 	// Add security middleware
 	r.Use(s.securityMiddleware())
 	r.Use(s.validator.ValidationMiddleware())
-	r.Use(s.rateLimiter.Middleware())
-	r.Use(s.ddosProtection.Middleware())
 
-	// CORS middleware
+	// CORS middleware (moved before rate limiting and DDoS protection)
 	if s.config.EnableCORS {
 		r.Use(func(c *gin.Context) {
 			origin := c.Request.Header.Get("Origin")
@@ -183,18 +181,20 @@ func (s *Server) setupRoutes() *gin.Engine {
 		})
 	}
 
+	r.Use(s.rateLimiter.Middleware())
+	r.Use(s.ddosProtection.Middleware())
+
 	// API routes
-	api := r.Group("/api")
+	api := r.Group("/api/v1")
 	{
-		// Public routes
-		public := api.Group("/public")
-		{
-			public.POST("/login", s.authService.HandleLogin)
-			public.GET("/health", s.handleHealth)
-		}
+		// Health endpoint (public)
+		api.GET("/health", s.handleHealth)
+		
+		// Login endpoint (public)
+		api.POST("/login", s.authService.HandleLogin)
 
 		// Protected routes
-		protected := api.Group("/")
+		protected := api.Group("")
 		protected.Use(s.authService.AuthMiddleware())
 		{
 			// Authentication routes

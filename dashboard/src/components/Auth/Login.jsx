@@ -17,6 +17,13 @@ const Login = ({ onLogin }) => {
     setLoading(true)
     setError('')
 
+    // Validate credentials before sending
+    if (!credentials.username || !credentials.password) {
+      setError('Please enter both username and password')
+      setLoading(false)
+      return
+    }
+
     const success = await onLogin(credentials)
     if (!success) {
       setError('Invalid credentials')

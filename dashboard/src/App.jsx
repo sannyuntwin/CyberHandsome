@@ -1,8 +1,8 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
-import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProviderComponent } from './components/ui/sidebar';
-import Header from './components/Header';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './components/Auth/Login';
+import Welcome from './components/Welcome/Welcome';
+import AuthenticatedLayout from './components/Layout/AuthenticatedLayout';
 import DashboardOverview from './components/Dashboard/Overview';
 import ThreatIntelDashboard from './components/ThreatIntel/ThreatIntelDashboard';
 import MLDashboard from './components/ML/MLDashboard';
@@ -24,7 +24,6 @@ import ComplianceReporting from './components/Compliance/ComplianceReporting';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { 
   LayoutDashboard, 
-  Shield, 
   Network, 
   FileText, 
   Brain, 
@@ -159,55 +158,40 @@ const AppContent = () => {
     );
   }
 
-  if (!user) {
-    return <Login onLogin={login} />;
-  }
-
   return (
     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <SidebarProviderComponent>
-        <div className="flex h-screen bg-background">
-          <Sidebar>
-            <SidebarHeader className="border-b">
-              <div className="flex items-center space-x-2 px-4 py-2">
-                <Shield className="h-6 w-6" />
-                <span className="font-bold text-lg">CyberHandsome</span>
-              </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <SidebarMenu>
-                {navigation.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild>
-                      <Link to={item.href} className="flex items-center space-x-2">
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarContent>
-          </Sidebar>
-          
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <Header user={user} onLogout={logout} />
-            
-            <main className="flex-1 overflow-auto p-6">
-              <Routes>
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                {navigation.map((item) => (
-                  <Route 
-                    key={item.href}
-                    path={item.href} 
-                    element={<item.component />} 
-                  />
-                ))}
-              </Routes>
-            </main>
-          </div>
-        </div>
-      </SidebarProviderComponent>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<Welcome />} />
+        <Route 
+          path="/login" 
+          element={!user ? <Login onLogin={login} /> : <Navigate to="/dashboard" replace />} 
+        />
+        
+        {/* Protected Routes with Layout */}
+        <Route element={user ? <AuthenticatedLayout user={user} logout={logout} navigation={navigation} /> : <Navigate to="/" replace />}>
+          <Route path="/dashboard" element={<DashboardOverview />} />
+          <Route path="/network" element={<NetworkMonitor />} />
+          <Route path="/files" element={<FileMonitor />} />
+          <Route path="/behavior" element={<BehavioralAnalytics />} />
+          <Route path="/mitre" element={<MITREAttack />} />
+          <Route path="/yara" element={<YARARules />} />
+          <Route path="/threat-intel" element={<ThreatIntelDashboard />} />
+          <Route path="/ml" element={<MLDashboard />} />
+          <Route path="/response" element={<ResponseEngine />} />
+          <Route path="/siem" element={<SIEMIntegration />} />
+          <Route path="/mobile" element={<MobileDashboard />} />
+          <Route path="/monitoring" element={<MonitoringDashboard />} />
+          <Route path="/alerts" element={<RealTimeAlerts />} />
+          <Route path="/forensics" element={<ForensicsInvestigation />} />
+          <Route path="/tenant" element={<MultiTenantManagement />} />
+          <Route path="/compliance" element={<ComplianceReporting />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
+        
+        {/* Fallback route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </Router>
   );
 };

@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext } from 'react'
+import { API_ENDPOINTS, apiCall } from '../utils/api'
 
 const AuthContext = createContext()
 
@@ -27,16 +28,18 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     try {
-      const response = await fetch('/api/public/login', {
+      // Validate credentials
+      if (!credentials || !credentials.username || !credentials.password) {
+        console.error('Login failed: Missing credentials')
+        return false
+      }
+
+      const data = await apiCall(API_ENDPOINTS.LOGIN, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(credentials),
+        body: credentials
       })
       
-      if (response.ok) {
-        const data = await response.json()
+      if (data.token) {
         localStorage.setItem('token', data.token)
         localStorage.setItem('user', JSON.stringify(data.user))
         setUser(data.user)
@@ -47,13 +50,13 @@ export const AuthProvider = ({ children }) => {
       console.error('Login failed:', error)
       return false
     }
-  }
+  };
 
   const logout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setUser(null)
-  }
+  };
 
   return (
     <AuthContext.Provider value={{ user, login, logout, loading }}>
