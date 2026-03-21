@@ -1,0 +1,188 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cyberhandsome-backend-ingress
+  namespace: cyberhandsome
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    nginx.ingress.kubernetes.io/enable-modsecurity: "true"
+    nginx.ingress.kubernetes.io/modsecurity-snippet: |
+      SecRuleEngine On
+      SecRequestBodyAccess On
+      SecResponseBodyAccess On
+spec:
+  tls:
+  - hosts:
+    - api.cyberhandsome.com
+    secretName: cyberhandsome-api-tls
+  rules:
+  - host: api.cyberhandsome.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: cyberhandsome-backend-service
+            port:
+              number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cyberhandsome-monitoring-ingress
+  namespace: cyberhandsome
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/auth-type: "basic"
+    nginx.ingress.kubernetes.io/auth-secret: "monitoring-auth"
+    nginx.ingress.kubernetes.io/auth-realm: "Authentication Required"
+spec:
+  tls:
+  - hosts:
+    - monitoring.cyberhandsome.com
+    secretName: cyberhandsome-monitoring-tls
+  rules:
+  - host: monitoring.cyberhandsome.com
+    http:
+      paths:
+      - path: /prometheus
+        pathType: Prefix
+        backend:
+          service:
+            name: prometheus-service
+            port:
+              number: 9090
+      - path: /grafana
+        pathType: Prefix
+        backend:
+          service:
+            name: grafana-service
+            port:
+              number: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cyberhandsome-backend-network-policy
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+spec:
+  podSelector:
+    matchLabels:
+      app: cyberhandsome-backend
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: cyberhandsome
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-nginx
+    ports:
+    - protocol: TCP
+      port: 8080
+    - protocol: TCP
+      port: 9090
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: cyberhandsome
+    - namespaceSelector:
+        matchLabels:
+          name: kube-system
+    ports:
+    - protocol: TCP
+      port: 27017  # MongoDB
+    - protocol: TCP
+      port: 53     # DNS
+    - protocol: UDP
+      port: 53     # DNS
+    - protocol: TCP
+      port: 443    # HTTPS for external APIs
+    - protocol: TCP
+      port: 80     # HTTP for external APIs
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cyberhandsome-mongodb-network-policy
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
+spec:
+  podSelector:
+    matchLabels:
+      app: mongodb
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: cyberhandsome
+    ports:
+    - protocol: TCP
+      port: 27017
+  egress:
+  - to: []
+    ports: []
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: monitoring-auth
+  namespace: cyberhandsome
+  labels:
+    app: monitoring
+    tier: auth
+type: Opaque
+data:
+  # admin:admin123 (base64 encoded)
+  auth: YWRtaW46JGFwcjEkTmF6b3R6cFkkRzZjYm5xZGRqMlR5TmFwZ0JUa0RkL3pZLgo=
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cyberhandsome-api-tls
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: networking
+type: kubernetes.io/tls
+data:
+  # Replace with actual TLS certificate and key
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tIEJFRkFJU0UgQ0VSVElGSUNBVEUtLS0tLQ==
+  tls.key: LS0tLS1CRUdJTiBQUkFURSBDRVJUSUZJQ0FURS0tLS0tIEJFRkFJU0UgUFJJVkFURSBLRVktLS0tLQ==
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cyberhandsome-monitoring-tls
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: networking
+type: kubernetes.io/tls
+data:
+  # Replace with actual TLS certificate and key
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tIEJFRkFJU0UgQ0VSVElGSUNBVEUtLS0tLQ==
+  tls.key: LS0tLS1CRUdJTiBQUkFURSBDRVJUSUZJQ0FURS0tLS0tIEJFRkFJU0UgUFJJVkFURSBLRVktLS0tLQ==

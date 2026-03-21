@@ -4,6 +4,32 @@ import (
 	"time"
 )
 
+// NetworkInfo represents network connection information
+type NetworkInfo struct {
+	LocalAddress  string    `json:"local_address"`
+	RemoteAddress string    `json:"remote_address"`
+	Port         int       `json:"port"`
+	Protocol     string    `json:"protocol"`
+	State        string    `json:"state"`
+	PID          int32     `json:"pid"`
+	ProcessName  string    `json:"process_name"`
+	BytesReceived int64     `json:"bytes_received"`
+	BytesSent    int64     `json:"bytes_sent"`
+	Timestamp    time.Time `json:"timestamp"`
+}
+
+// FileInfo represents file operation information
+type FileInfo struct {
+	Path         string    `json:"path"`
+	Operation    string    `json:"operation"` // "create", "modify", "delete"
+	Size         int64     `json:"size"`
+	Hash         string    `json:"hash"`
+	Permissions  string    `json:"permissions"`
+	PID          int32     `json:"pid"`
+	ProcessName  string    `json:"process_name"`
+	Timestamp    time.Time `json:"timestamp"`
+}
+
 // ProcessInfo represents process information from agent
 type ProcessInfo struct {
 	PID            int32     `json:"pid" bson:"pid"`

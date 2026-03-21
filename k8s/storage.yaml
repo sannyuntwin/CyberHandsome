@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cyberhandsome-models-pvc
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: storage
+    type: models
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cyberhandsome-quarantine-pvc
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: storage
+    type: quarantine
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cyberhandsome-backups-pvc
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: storage
+    type: backups
+spec:
+  accessModes:
+  - ReadWriteMany
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cyberhandsome-yara-rules
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: config
+    type: yara
+data:
+  malware.yar: |
+    rule Malware_Generic
+    {
+        meta:
+            description = "Generic malware detection rule"
+            author = "CyberHandsome Team"
+            date = "2024-01-01"
+        strings:
+            $s1 = "malicious_string" wide
+            $s2 = { 50 45 00 00 4C 01 00 00 } // PE header
+            $s3 = "CreateRemoteThread" wide
+        condition:
+            ($s1 and $s2) or $s3
+    }
+    
+    rule Suspicious_Process
+    {
+        meta:
+            description = "Suspicious process behavior"
+            author = "CyberHandsome Team"
+            date = "2024-01-01"
+        strings:
+            $s1 = "powershell.exe" wide
+            $s2 = "-EncodedCommand" wide
+            $s3 = "IEX" wide
+        condition:
+            $s1 and ($s2 or $s3)
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-config
+  namespace: cyberhandsome
+  labels:
+    app: grafana
+    tier: monitoring
+data:
+  grafana.ini: |
+    [server]
+    http_port = 3000
+    domain = cyberhandsome.com
+    root_url = https://cyberhandsome.com/grafana/
+    
+    [security]
+    admin_user = admin
+    admin_password = admin123
+    
+    [database]
+    type = sqlite3
+    path = /var/lib/grafana/grafana.db
+    
+    [log]
+    level = info
+    
+    [analytics]
+    reporting_enabled = false
+    
+    [users]
+    allow_sign_up = false
+    auto_assign_org_role = Viewer

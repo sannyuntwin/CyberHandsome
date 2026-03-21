@@ -1,6 +1,6 @@
-# Docker Deployment Guide
+# CyberHandsome EDR - Docker Deployment Guide
 
-This guide explains how to deploy the Mini EDR system using Docker and Docker Compose.
+This guide explains how to deploy the CyberHandsome EDR system using Docker and Docker Compose.
 
 ## Prerequisites
 

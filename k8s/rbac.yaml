@@ -1,0 +1,168 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cyberhandsome-backend-sa
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cyberhandsome-dashboard-sa
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-dashboard
+    tier: frontend
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cyberhandsome-monitoring-sa
+  namespace: cyberhandsome
+  labels:
+    app: monitoring
+    tier: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cyberhandsome-backend-role
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "endpoints"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["extensions"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["batch"]
+  resources: ["jobs", "cronjobs"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: ["extensions"]
+  resources: ["networkpolicies"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cyberhandsome-monitoring-role
+  labels:
+    app: monitoring
+    tier: monitoring
+rules:
+- apiGroups: [""]
+  resources: ["nodes", "nodes/metrics", "services", "endpoints", "pods"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "statefulsets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["extensions"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["batch"]
+  resources: ["jobs", "cronjobs"]
+  verbs: ["get", "list", "watch"]
+- nonResourceURLs: ["/metrics"]
+  verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cyberhandsome-backend-binding
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cyberhandsome-backend-role
+subjects:
+- kind: ServiceAccount
+  name: cyberhandsome-backend-sa
+  namespace: cyberhandsome
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cyberhandsome-monitoring-binding
+  labels:
+    app: monitoring
+    tier: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cyberhandsome-monitoring-role
+subjects:
+- kind: ServiceAccount
+  name: cyberhandsome-monitoring-sa
+  namespace: cyberhandsome
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cyberhandsome-backend-role
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+rules:
+- apiGroups: [""]
+  resources: ["configmaps", "secrets", "pods"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cyberhandsome-backend-rolebinding
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cyberhandsome-backend-role
+subjects:
+- kind: ServiceAccount
+  name: cyberhandsome-backend-sa
+  namespace: cyberhandsome
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cyberhandsome-dashboard-role
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-dashboard
+    tier: frontend
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cyberhandsome-dashboard-rolebinding
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-dashboard
+    tier: frontend
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cyberhandsome-dashboard-role
+subjects:
+- kind: ServiceAccount
+  name: cyberhandsome-dashboard-sa
+  namespace: cyberhandsome

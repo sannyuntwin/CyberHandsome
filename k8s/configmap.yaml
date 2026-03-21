@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cyberhandsome-config
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: config
+data:
+  # Server Configuration
+  SERVER_HOST: "0.0.0.0"
+  SERVER_PORT: "8080"
+  LOG_LEVEL: "info"
+  ENABLE_CORS: "true"
+  
+  # Database Configuration
+  MONGO_URI: "mongodb://mongodb-service:27017"
+  DB_NAME: "cyberhandsome"
+  
+  # Security Configuration
+  JWT_SECRET: "your-super-secret-jwt-key-change-in-production"
+  JWT_EXPIRY: "24h"
+  TLS_ENABLED: "true"
+  TLS_CERT_FILE: "/etc/ssl/certs/server.crt"
+  TLS_KEY_FILE: "/etc/ssl/certs/server.key"
+  
+  # Rate Limiting
+  RATE_LIMIT_RPS: "100"
+  RATE_LIMIT_BURST: "200"
+  DDOS_ENABLED: "true"
+  DDOS_MAX_CONCURRENT_REQUESTS: "1000"
+  DDOS_BLACKLIST_THRESHOLD: "100"
+  DDOS_BLACKLIST_TIME_WINDOW: "300"
+  
+  # Monitoring
+  METRICS_ENABLED: "true"
+  METRICS_PORT: "9090"
+  
+  # Data Retention
+  LOG_RETENTION_DAYS: "30"
+  ALERT_RETENTION_DAYS: "90"
+  AUDIT_RETENTION_DAYS: "365"
+  
+  # ML Configuration
+  ML_ENABLED: "true"
+  ML_MODEL_TYPE: "isolation_forest"
+  ML_TRAINING_INTERVAL: "2h"
+  ML_FEATURE_WINDOW: "20"
+  ML_ANOMALY_THRESHOLD: "0.7"
+  ML_MIN_TRAINING_SIZE: "200"
+  
+  # Enhanced Features
+  REALTIME_ALERTS_ENABLED: "true"
+  THREAT_INTEL_ENABLED: "true"
+  FORENSICS_ENABLED: "true"
+  MULTI_TENANT_ENABLED: "true"
+  COMPLIANCE_ENABLED: "true"
+  
+  # External Service URLs
+  VIRUSTOTAL_API_URL: "https://www.virustotal.com/vtapi/v2"
+  OTX_API_URL: "https://otx.alienvault.com/api/v1"
+  
+  # Email Configuration
+  SMTP_HOST: "smtp.gmail.com"
+  SMTP_PORT: "587"
+  SMTP_USERNAME: "noreply@cyberhandsome.com"
+  
+  # Timezone and Locale
+  TIMEZONE: "UTC"
+  DATE_FORMAT: "2006-01-02"
+  LANGUAGE: "en"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cyberhandsome-staging-config
+  namespace: cyberhandsome-staging
+  labels:
+    app: cyberhandsome
+    tier: config
+data:
+  SERVER_HOST: "0.0.0.0"
+  SERVER_PORT: "8080"
+  LOG_LEVEL: "debug"
+  MONGO_URI: "mongodb://mongodb-staging-service:27017"
+  DB_NAME: "cyberhandsome_staging"
+  JWT_SECRET: "staging-jwt-secret-key"
+  TLS_ENABLED: "false"
+  METRICS_ENABLED: "true"
+  ML_ENABLED: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cyberhandsome-dev-config
+  namespace: cyberhandsome-dev
+  labels:
+    app: cyberhandsome
+    tier: config
+data:
+  SERVER_HOST: "0.0.0.0"
+  SERVER_PORT: "8080"
+  LOG_LEVEL: "debug"
+  MONGO_URI: "mongodb://mongodb-dev-service:27017"
+  DB_NAME: "cyberhandsome_dev"
+  JWT_SECRET: "dev-jwt-secret-key"
+  TLS_ENABLED: "false"
+  METRICS_ENABLED: "true"
+  ML_ENABLED: "true"

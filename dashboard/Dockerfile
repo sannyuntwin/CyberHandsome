@@ -1,4 +1,4 @@
-# Build stage
+# Enhanced Multi-Stage Dockerfile for CyberHandsome EDR Dashboard
 FROM node:18-alpine AS builder
 
 # Set working directory
@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci --only=production
+RUN npm install --only=production
 
 # Copy source code
 COPY . .
@@ -19,37 +19,36 @@ RUN npm run build
 # Production stage
 FROM nginx:alpine
 
-# Copy custom nginx configuration
-COPY nginx.conf /etc/nginx/nginx.conf
+# Install curl for health checks
+RUN apk add --no-cache curl
 
 # Copy built application from builder stage
 COPY --from=builder /app/build /usr/share/nginx/html
 
+# Copy enhanced nginx configuration
+COPY nginx.conf /etc/nginx/nginx.conf
+
 # Create non-root user
-RUN addgroup -g 1001 -S nginx && \
-    adduser -u 1001 -S nginx -G nginx
+RUN addgroup -g 1001 nginx || true && \
+    adduser -D -s -H -G nginx -u 1001 nginx || true
 
-# Change ownership of nginx directories
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    chown -R nginx:nginx /etc/nginx/conf.d
+# Set ownership
+RUN chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
 
-# Switch to non-root user (Note: nginx needs root to bind to port 80, but we'll run as nginx for file operations)
-# Create a startup script that handles permissions properly
-RUN echo '#!/bin/sh' > /docker-entrypoint.sh && \
-    echo 'chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d' >> /docker-entrypoint.sh && \
-    echo 'exec nginx -g "daemon off;"' >> /docker-entrypoint.sh && \
-    chmod +x /docker-entrypoint.sh && \
-    chown nginx:nginx /docker-entrypoint.sh
+# Switch to non-root user
+USER nginx
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost/ || exit 1
 
 # Expose port
 EXPOSE 80
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/ || exit 1
+# Labels
+LABEL org.opencontainers.image.title="CyberHandsome EDR Dashboard"
+LABEL org.opencontainers.image.description="Enhanced React dashboard with real-time alerts, forensics, multi-tenant management, and compliance reporting"
+LABEL org.opencontainers.image.version="2.0.0"
 
-# Use custom entrypoint
-USER nginx
-ENTRYPOINT ["/docker-entrypoint.sh"]
+# Start nginx
+CMD ["nginx", "-g", "daemon off;"]

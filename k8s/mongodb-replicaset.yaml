@@ -1,0 +1,199 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb-replicaset
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
+spec:
+  serviceName: mongodb-replicaset
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mongodb
+  template:
+    metadata:
+      labels:
+        app: mongodb
+        tier: database
+    spec:
+      containers:
+      - name: mongodb
+        image: mongo:6.0
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 27017
+          name: mongodb
+        env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongo-user
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongo-password
+        command:
+        - mongod
+        - --replSet
+        - cyberhandsome-rs
+        - --bind_ip_all
+        - --auth
+        - --keyFile
+        - /etc/mongodb-key/mongodb-key
+        volumeMounts:
+        - name: mongodb-data
+          mountPath: /data/db
+        - name: mongodb-key
+          mountPath: /etc/mongodb-key
+          readOnly: true
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          exec:
+            command:
+            - mongo
+            - --eval
+            - "db.adminCommand('ping')"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+            - mongo
+            - --eval
+            - "db.adminCommand('ping')"
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+      volumes:
+      - name: mongodb-key
+        secret:
+          secretName: mongodb-key
+          defaultMode: 0600
+      securityContext:
+        runAsNonRoot: false
+        fsGroup: 999
+  volumeClaimTemplates:
+  - metadata:
+      name: mongodb-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: fast-ssd
+      resources:
+        requests:
+          storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-replicaset
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
+spec:
+  clusterIP: None
+  ports:
+  - port: 27017
+    targetPort: 27017
+    name: mongodb
+  selector:
+    app: mongodb
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-replicaset-external
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 27017
+    targetPort: 27017
+    name: mongodb
+  selector:
+    app: mongodb
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-replicaset-init
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+spec:
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: mongodb-init
+        image: mongo:6.0
+        command:
+        - mongo
+        - --host
+        - mongodb-replicaset-0.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017
+        - --username
+        - $(MONGO_INITDB_ROOT_USERNAME)
+        - --password
+        - $(MONGO_INITDB_ROOT_PASSWORD)
+        - --authenticationDatabase
+        - admin
+        - --eval
+        - |
+          rs.initiate({
+            _id: "cyberhandsome-rs",
+            members: [
+              { _id: 0, host: "mongodb-replicaset-0.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 2 },
+              { _id: 1, host: "mongodb-replicaset-1.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 1 },
+              { _id: 2, host: "mongodb-replicaset-2.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 1 }
+            ]
+          })
+        env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongo-user
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongo-password
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mongodb-key
+  namespace: cyberhandsome
+type: Opaque
+data:
+  mongodb-key: <base64-encoded-key-file>
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mongodb-replicaset-pdb
+  namespace: cyberhandsome
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: mongodb

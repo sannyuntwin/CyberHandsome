@@ -16,10 +16,13 @@ import (
 type Database struct {
 	client         *mongo.Client
 	database       *mongo.Database
+	dbName         string
 	logsCollection *mongo.Collection
 	devicesCollection *mongo.Collection
 	alertsCollection *mongo.Collection
 	rulesCollection *mongo.Collection
+	usersCollection *mongo.Collection
+	auditCollection *mongo.Collection
 }
 
 // NewDatabase creates a new database connection
@@ -45,10 +48,13 @@ func NewDatabase(uri, dbName string) (*Database, error) {
 	return &Database{
 		client:           client,
 		database:         database,
+		dbName:           dbName,
 		logsCollection:   database.Collection("logs"),
 		devicesCollection: database.Collection("devices"),
 		alertsCollection: database.Collection("alerts"),
 		rulesCollection: database.Collection("detection_rules"),
+		usersCollection: database.Collection("users"),
+		auditCollection: database.Collection("audit_logs"),
 	}, nil
 }
 
@@ -304,5 +310,225 @@ func (db *Database) InitializeDefaultRules() error {
 	}
 
 	log.Println("Default detection rules initialized")
+	return nil
+}
+
+// User management functions
+
+// CreateUser creates a new user
+func (db *Database) CreateUser(user User) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if user.ID == "" {
+		user.ID = primitive.NewObjectID().Hex()
+	}
+
+	_, err := db.usersCollection.InsertOne(ctx, user)
+	if err != nil {
+		return fmt.Errorf("failed to create user: %v", err)
+	}
+
+	return nil
+}
+
+// GetUserByUsername retrieves a user by username
+func (db *Database) GetUserByUsername(username string) (*User, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var user User
+	err := db.usersCollection.FindOne(ctx, bson.M{"username": username}).Decode(&user)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, fmt.Errorf("user not found")
+		}
+		return nil, fmt.Errorf("failed to get user: %v", err)
+	}
+
+	return &user, nil
+}
+
+// GetUserByID retrieves a user by ID
+func (db *Database) GetUserByID(userID string) (*User, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var user User
+	err := db.usersCollection.FindOne(ctx, bson.M{"_id": userID}).Decode(&user)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, fmt.Errorf("user not found")
+		}
+		return nil, fmt.Errorf("failed to get user: %v", err)
+	}
+
+	return &user, nil
+}
+
+// UpdateUser updates a user
+func (db *Database) UpdateUser(user User) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{"_id": user.ID}
+	update := bson.M{"$set": user}
+
+	_, err := db.usersCollection.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return fmt.Errorf("failed to update user: %v", err)
+	}
+
+	return nil
+}
+
+// DeleteUser deletes a user
+func (db *Database) DeleteUser(userID string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	_, err := db.usersCollection.DeleteOne(ctx, bson.M{"_id": userID})
+	if err != nil {
+		return fmt.Errorf("failed to delete user: %v", err)
+	}
+
+	return nil
+}
+
+// ListUsers retrieves all users
+func (db *Database) ListUsers() ([]User, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	cursor, err := db.usersCollection.Find(ctx, bson.M{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to list users: %v", err)
+	}
+	defer cursor.Close(ctx)
+
+	var users []User
+	if err = cursor.All(ctx, &users); err != nil {
+		return nil, fmt.Errorf("failed to decode users: %v", err)
+	}
+
+	return users, nil
+}
+
+// Audit logging functions
+
+// AuditLog represents an audit log entry
+type AuditLog struct {
+	ID        string    `json:"id" bson:"_id,omitempty"`
+	UserID    string    `json:"user_id" bson:"user_id"`
+	Username  string    `json:"username" bson:"username"`
+	Action    string    `json:"action" bson:"action"`
+	Resource  string    `json:"resource" bson:"resource"`
+	Details   string    `json:"details" bson:"details"`
+	IPAddress string    `json:"ip_address" bson:"ip_address"`
+	UserAgent string    `json:"user_agent" bson:"user_agent"`
+	Timestamp time.Time `json:"timestamp" bson:"timestamp"`
+}
+
+// CreateAuditLog creates an audit log entry
+func (db *Database) CreateAuditLog(auditLog AuditLog) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if auditLog.ID == "" {
+		auditLog.ID = primitive.NewObjectID().Hex()
+	}
+
+	if auditLog.Timestamp.IsZero() {
+		auditLog.Timestamp = time.Now()
+	}
+
+	_, err := db.auditCollection.InsertOne(ctx, auditLog)
+	if err != nil {
+		return fmt.Errorf("failed to create audit log: %v", err)
+	}
+
+	return nil
+}
+
+// GetAuditLogs retrieves audit logs
+func (db *Database) GetAuditLogs(userID string, limit int64) ([]AuditLog, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{}
+	if userID != "" {
+		filter["user_id"] = userID
+	}
+
+	opts := options.Find()
+	opts.SetSort(bson.D{{Key: "timestamp", Value: -1}})
+	if limit > 0 {
+		opts.SetLimit(limit)
+	}
+
+	cursor, err := db.auditCollection.Find(ctx, filter, opts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get audit logs: %v", err)
+	}
+	defer cursor.Close(ctx)
+
+	var auditLogs []AuditLog
+	if err = cursor.All(ctx, &auditLogs); err != nil {
+		return nil, fmt.Errorf("failed to decode audit logs: %v", err)
+	}
+
+	return auditLogs, nil
+}
+
+// Data retention functions
+
+// CleanupOldLogs removes logs older than retention period
+func (db *Database) CleanupOldLogs(retentionDays int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cutoffDate := time.Now().AddDate(0, 0, -retentionDays)
+	filter := bson.M{"timestamp": bson.M{"$lt": cutoffDate}}
+
+	result, err := db.logsCollection.DeleteMany(ctx, filter)
+	if err != nil {
+		return fmt.Errorf("failed to cleanup old logs: %v", err)
+	}
+
+	log.Printf("Cleaned up %d old log entries", result.DeletedCount)
+	return nil
+}
+
+// CleanupOldAlerts removes alerts older than retention period
+func (db *Database) CleanupOldAlerts(retentionDays int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cutoffDate := time.Now().AddDate(0, 0, -retentionDays)
+	filter := bson.M{"timestamp": bson.M{"$lt": cutoffDate}}
+
+	result, err := db.alertsCollection.DeleteMany(ctx, filter)
+	if err != nil {
+		return fmt.Errorf("failed to cleanup old alerts: %v", err)
+	}
+
+	log.Printf("Cleaned up %d old alert entries", result.DeletedCount)
+	return nil
+}
+
+// CleanupOldAuditLogs removes audit logs older than retention period
+func (db *Database) CleanupOldAuditLogs(retentionDays int) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cutoffDate := time.Now().AddDate(0, 0, -retentionDays)
+	filter := bson.M{"timestamp": bson.M{"$lt": cutoffDate}}
+
+	result, err := db.auditCollection.DeleteMany(ctx, filter)
+	if err != nil {
+		return fmt.Errorf("failed to cleanup old audit logs: %v", err)
+	}
+
+	log.Printf("Cleaned up %d old audit log entries", result.DeletedCount)
 	return nil
 }

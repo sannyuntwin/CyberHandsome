@@ -1,5 +1,5 @@
 import React from 'react';
-import { Monitor, Clock, Wifi, WifiOff, Cpu, HardDrive } from 'lucide-react';
+import { Monitor, Clock, Wifi, WifiOff } from 'lucide-react';
 
 const DeviceList = ({ devices }) => {
   const getStatusColor = (status) => {

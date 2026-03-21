@@ -1,0 +1,343 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cyberhandsome-backend
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+    version: v1.0.0
+  annotations:
+    kubernetes.io/change-cause: "Enhanced deployment with all features"
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: cyberhandsome-backend
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app: cyberhandsome-backend
+        tier: backend
+        version: v1.0.0
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+        sidecar.istio.io/inject: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+      - name: backend
+        image: cyberhandsome/backend:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+        env:
+        - name: SERVER_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: SERVER_HOST
+        - name: SERVER_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: SERVER_PORT
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: MONGO_URI
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: DB_NAME
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: jwt-secret
+        - name: TLS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: TLS_ENABLED
+        - name: TLS_CERT_FILE
+          value: "/etc/ssl/certs/tls.crt"
+        - name: TLS_KEY_FILE
+          value: "/etc/ssl/certs/tls.key"
+        - name: METRICS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: METRICS_ENABLED
+        - name: METRICS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: METRICS_PORT
+        - name: ML_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: ML_ENABLED
+        - name: REALTIME_ALERTS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: REALTIME_ALERTS_ENABLED
+        - name: THREAT_INTEL_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: THREAT_INTEL_ENABLED
+        - name: FORENSICS_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: FORENSICS_ENABLED
+        - name: MULTI_TENANT_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: MULTI_TENANT_ENABLED
+        - name: COMPLIANCE_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: COMPLIANCE_ENABLED
+        - name: VIRUSTOTAL_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: virustotal-api-key
+        - name: OTX_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: otx-api-key
+        - name: SENDGRID_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: sendgrid-api-key
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /api/public/health
+            port: 8080
+            scheme: HTTPS
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/public/health
+            port: 8080
+            scheme: HTTPS
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: tls-certs
+          mountPath: /etc/ssl/certs
+          readOnly: true
+        - name: models
+          mountPath: /app/models
+        - name: yara-rules
+          mountPath: /app/yara_rules
+        - name: logs
+          mountPath: /app/logs
+        - name: quarantine
+          mountPath: /var/lib/cyberhandsome/quarantine
+      - name: log-shipper
+        image: fluent/fluent-bit:latest
+        imagePullPolicy: Always
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        volumeMounts:
+        - name: logs
+          mountPath: /app/logs
+          readOnly: true
+        env:
+        - name: FLUENT_BIT_OUTPUT_PLUGIN
+          value: "es"
+        - name: ELASTICSEARCH_HOST
+          value: "elasticsearch-service:9200"
+        - name: ELASTICSEARCH_INDEX
+          value: "cyberhandsome-logs"
+      volumes:
+      - name: tls-certs
+        secret:
+          secretName: cyberhandsome-tls
+          items:
+          - key: tls.crt
+            path: server.crt
+          - key: tls.key
+            path: server.key
+      - name: models
+        persistentVolumeClaim:
+          claimName: cyberhandsome-models-pvc
+      - name: yara-rules
+        configMap:
+          name: cyberhandsome-yara-rules
+      - name: logs
+        emptyDir: {}
+      - name: quarantine
+        persistentVolumeClaim:
+          claimName: cyberhandsome-quarantine-pvc
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      tolerations:
+      - key: "dedicated"
+        operator: "Equal"
+        value: "cyberhandsome"
+        effect: "NoSchedule"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - cyberhandsome-backend
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cyberhandsome-backend-staging
+  namespace: cyberhandsome-staging
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+    environment: staging
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cyberhandsome-backend
+      environment: staging
+  template:
+    metadata:
+      labels:
+        app: cyberhandsome-backend
+        tier: backend
+        environment: staging
+    spec:
+      containers:
+      - name: backend
+        image: cyberhandsome/backend:staging
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SERVER_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-staging-config
+              key: SERVER_HOST
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-staging-config
+              key: MONGO_URI
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cyberhandsome-backend-dev
+  namespace: cyberhandsome-dev
+  labels:
+    app: cyberhandsome-backend
+    tier: backend
+    environment: development
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cyberhandsome-backend
+      environment: development
+  template:
+    metadata:
+      labels:
+        app: cyberhandsome-backend
+        tier: backend
+        environment: development
+    spec:
+      containers:
+      - name: backend
+        image: cyberhandsome/backend:dev
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SERVER_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-dev-config
+              key: SERVER_HOST
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-dev-config
+              key: MONGO_URI
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: jwt-secret
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"

@@ -1,20 +1,23 @@
 version: '3.8'
 
 services:
-  # MongoDB Database
+  # Enhanced MongoDB Database
   mongodb:
-    image: mongo:7.0
-    container_name: mini-edr-mongodb
+    image: mongo:6.0
+    container_name: cyberhandsome-edr-mongodb
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: edradmin
-      MONGO_INITDB_ROOT_PASSWORD: edrpassword123
-      MONGO_INITDB_DATABASE: mini_edr
+      MONGO_INITDB_ROOT_USERNAME: cyberhandsome
+      MONGO_INITDB_ROOT_PASSWORD: super_secure_password
+      MONGO_INITDB_DATABASE: cyberhandsome
     ports:
       - "27017:27017"
     volumes:
-      - mongodb_data:/data/db
-      - ./mongodb/init:/docker-entrypoint-initdb.d
+      - cyberhandsome_mongodb_data:/data/db
+      - cyberhandsome_mongodb_config:/data/configdb
+      - cyberhandsome_mongodb_logs:/var/log/mongodb
+      - ./backend/yara_rules:/app/yara_rules:ro
+      - cyberhandsome_quarantine:/var/lib/cyberhandsome/quarantine
     networks:
       - edr-network
     healthcheck:
@@ -24,74 +27,122 @@ services:
       retries: 5
       start_period: 40s
 
-  # Backend API Server
+  # Enhanced CyberHandsome EDR Backend
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: mini-edr-backend
+    container_name: cyberhandsome-edr-backend
     restart: unless-stopped
     environment:
-      MONGO_URI: mongodb://edradmin:edrpassword123@mongodb:27017/mini_edr?authSource=admin
-      DB_NAME: mini_edr
-      PORT: 8080
+      # Server Configuration
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "8081"
+      LOG_LEVEL: "info"
+      ENABLE_CORS: "true"
+      
+      # Database Configuration
+      MONGO_URI: "mongodb://cyberhandsome:super_secure_password@mongodb:27017"
+      DB_NAME: "cyberhandsome"
+      
+      # Security Configuration
+      JWT_SECRET: "your-super-secret-jwt-key-change-in-production"
+      JWT_EXPIRY: "24h"
+      TLS_ENABLED: "false"
+      
+      # Rate Limiting & DDoS Protection
+      RATE_LIMIT_RPS: "100"
+      RATE_LIMIT_BURST: "200"
+      DDOS_ENABLED: "true"
+      DDOS_MAX_CONCURRENT_REQUESTS: "1000"
+      DDOS_BLACKLIST_THRESHOLD: "100"
+      DDOS_BLACKLIST_TIME_WINDOW: "300"
+      
+      # Enhanced Features - All Enabled
+      REALTIME_ALERTS_ENABLED: "true"
+      THREAT_INTEL_ENABLED: "true"
+      FORENSICS_ENABLED: "true"
+      MULTI_TENANT_ENABLED: "true"
+      COMPLIANCE_ENABLED: "true"
+      ML_ENABLED: "true"
+      
+      # ML Configuration
+      ML_MODEL_TYPE: "isolation_forest"
+      ML_TRAINING_INTERVAL: "2h"
+      ML_FEATURE_WINDOW: "20"
+      ML_ANOMALY_THRESHOLD: "0.7"
+      ML_MIN_TRAINING_SIZE: "200"
+      
+      # External Service URLs
+      VIRUSTOTAL_API_URL: "https://www.virustotal.com/vtapi/v2"
+      OTX_API_URL: "https://otx.alienvault.com/api/v1"
+      
+      # Email Configuration
+      SMTP_HOST: "smtp.gmail.com"
+      SMTP_PORT: "587"
+      SMTP_USERNAME: "noreply@cyberhandsome.com"
+      
+      # Timezone and Locale
+      TIMEZONE: "UTC"
+      DATE_FORMAT: "2006-01-02"
+      LANGUAGE: "en"
     ports:
-      - "8080:8080"
+      - "8081:8081"
+      - "9090:9090"  # Metrics port
+    volumes:
+      - cyberhandsome_models:/app/models
+      - cyberhandsome_logs:/app/logs
+      - cyberhandsome_quarantine:/var/lib/cyberhandsome/quarantine
     depends_on:
-      mongodb:
-        condition: service_healthy
+      - mongodb
     networks:
       - edr-network
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/public/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
 
-  # React Dashboard
+  # Enhanced React Dashboard
   dashboard:
     build:
       context: ./dashboard
       dockerfile: Dockerfile
-    container_name: mini-edr-dashboard
+    container_name: cyberhandsome-edr-dashboard
     restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: "http://localhost:8081"
+      REACT_APP_WS_URL: "ws://localhost:8081"
+      REACT_APP_VERSION: "2.0.0"
+      NODE_ENV: "production"
     ports:
       - "3000:80"
     depends_on:
-      backend:
-        condition: service_healthy
+      - backend
     networks:
       - edr-network
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
 
-  # Agent (Example - runs in container for testing)
-  # Note: In production, agents would run on actual endpoints
-  agent-example:
-    build:
-      context: ./agent
-      dockerfile: Dockerfile
-    container_name: mini-edr-agent-example
-    restart: unless-stopped
-    environment:
-      BACKEND_URL: http://backend:8080
-      DEVICE_ID: agent-example-container
-    depends_on:
-      backend:
-        condition: service_healthy
-    networks:
-      - edr-network
-    # This is just for demonstration - in production agents run on actual machines
-    profiles:
-      - testing
-
 volumes:
-  mongodb_data:
+  # Database volumes
+  cyberhandsome_mongodb_data:
+    driver: local
+  cyberhandsome_mongodb_config:
+    driver: local
+  cyberhandsome_mongodb_logs:
+    driver: local
+  
+  # Application volumes
+  cyberhandsome_quarantine:
+    driver: local
+  cyberhandsome_models:
+    driver: local
+  cyberhandsome_logs:
     driver: local
 
 networks:

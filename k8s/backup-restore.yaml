@@ -1,0 +1,250 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cyberhandsome-mongodb-backup
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: backup
+spec:
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: cyberhandsome-mongodb-backup
+        spec:
+          containers:
+          - name: mongodb-backup
+            image: mongo:6.0
+            imagePullPolicy: Always
+            command:
+            - /bin/bash
+            - -c
+            - |
+              BACKUP_FILE="/backup/cyberhandsome-$(date +%Y%m%d-%H%M%S).gz"
+              mongodump --host mongodb-service:27017 \
+                --username $MONGO_USERNAME \
+                --password $MONGO_PASSWORD \
+                --authenticationDatabase admin \
+                --db cyberhandsome \
+                --gzip \
+                --archive=$BACKUP_FILE
+              
+              # Upload to cloud storage (example with AWS S3)
+              if [ ! -z "$AWS_ACCESS_KEY_ID" ]; then
+                aws s3 cp $BACKUP_FILE s3://$S3_BUCKET/backups/
+              fi
+              
+              # Clean up old backups (keep last 30 days)
+              find /backup -name "*.gz" -mtime +30 -delete
+            env:
+            - name: MONGO_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: cyberhandsome-secrets
+                  key: mongodb-username
+            - name: MONGO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cyberhandsome-secrets
+                  key: mongodb-password
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: cyberhandsome-secrets
+                  key: aws-access-key-id
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cyberhandsome-secrets
+                  key: aws-secret-access-key
+            - name: S3_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: cyberhandsome-config
+                  key: s3-bucket
+            volumeMounts:
+            - name: backup-storage
+              mountPath: /backup
+            resources:
+              requests:
+                memory: "256Mi"
+                cpu: "100m"
+              limits:
+                memory: "512Mi"
+                cpu: "500m"
+          volumes:
+          - name: backup-storage
+            persistentVolumeClaim:
+              claimName: cyberhandsome-backups-pvc
+          restartPolicy: OnFailure
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cyberhandsome-mongodb-restore
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: restore
+spec:
+  template:
+    metadata:
+      labels:
+        app: cyberhandsome-mongodb-restore
+    spec:
+      containers:
+      - name: mongodb-restore
+        image: mongo:6.0
+        imagePullPolicy: Always
+        command:
+        - /bin/bash
+        - -c
+        - |
+          # Download backup from cloud storage
+          if [ ! -z "$AWS_ACCESS_KEY_ID" ]; then
+            aws s3 cp s3://$S3_BUCKET/backups/$BACKUP_FILE /backup/
+          fi
+          
+          # Restore from backup
+          mongorestore --host mongodb-service:27017 \
+            --username $MONGO_USERNAME \
+            --password $MONGO_PASSWORD \
+            --authenticationDatabase admin \
+            --db cyberhandsome \
+            --gzip \
+            --archive=/backup/$BACKUP_FILE \
+            --drop
+        env:
+        - name: MONGO_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongodb-username
+        - name: MONGO_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: mongodb-password
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: aws-access-key-id
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cyberhandsome-secrets
+              key: aws-secret-access-key
+        - name: S3_BUCKET
+          valueFrom:
+            configMapKeyRef:
+              name: cyberhandsome-config
+              key: s3-bucket
+        - name: BACKUP_FILE
+          value: "cyberhandsome-20240101-020000.gz"  # Specify backup file
+        volumeMounts:
+        - name: backup-storage
+          mountPath: /backup
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      volumes:
+      - name: backup-storage
+        persistentVolumeClaim:
+          claimName: cyberhandsome-backups-pvc
+      restartPolicy: OnFailure
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-scripts
+  namespace: cyberhandsome
+  labels:
+    app: cyberhandsome
+    tier: backup
+data:
+  backup.sh: |
+    #!/bin/bash
+    set -e
+    
+    BACKUP_DIR="/backup"
+    DATE=$(date +%Y%m%d-%H%M%S)
+    BACKUP_FILE="cyberhandsome-${DATE}.gz"
+    
+    echo "Starting backup at $(date)"
+    
+    # MongoDB backup
+    mongodump --host mongodb-service:27017 \
+      --username $MONGO_USERNAME \
+      --password $MONGO_PASSWORD \
+      --authenticationDatabase admin \
+      --db cyberhandsome \
+      --gzip \
+      --archive=${BACKUP_DIR}/${BACKUP_FILE}
+    
+    # Upload to cloud storage
+    if [ ! -z "$AWS_ACCESS_KEY_ID" ]; then
+      aws s3 cp ${BACKUP_DIR}/${BACKUP_FILE} s3://$S3_BUCKET/backups/
+    fi
+    
+    # Verify backup
+    if [ $? -eq 0 ]; then
+      echo "Backup completed successfully: ${BACKUP_FILE}"
+    else
+      echo "Backup failed!"
+      exit 1
+    fi
+    
+    # Clean up old backups
+    find ${BACKUP_DIR} -name "*.gz" -mtime +30 -delete
+    
+    echo "Backup finished at $(date)"
+  restore.sh: |
+    #!/bin/bash
+    set -e
+    
+    BACKUP_FILE=$1
+    BACKUP_DIR="/backup"
+    
+    if [ -z "$BACKUP_FILE" ]; then
+      echo "Usage: $0 <backup_file>"
+      exit 1
+    fi
+    
+    echo "Starting restore at $(date)"
+    
+    # Download backup if not present
+    if [ ! -f "${BACKUP_DIR}/${BACKUP_FILE}" ]; then
+      if [ ! -z "$AWS_ACCESS_KEY_ID" ]; then
+        aws s3 cp s3://$S3_BUCKET/backups/${BACKUP_FILE} ${BACKUP_DIR}/
+      else
+        echo "Backup file not found: ${BACKUP_FILE}"
+        exit 1
+      fi
+    fi
+    
+    # Restore backup
+    mongorestore --host mongodb-service:27017 \
+      --username $MONGO_USERNAME \
+      --password $MONGO_PASSWORD \
+      --authenticationDatabase admin \
+      --db cyberhandsome \
+      --gzip \
+      --archive=${BACKUP_DIR}/${BACKUP_FILE} \
+      --drop
+    
+    if [ $? -eq 0 ]; then
+      echo "Restore completed successfully"
+    else
+      echo "Restore failed!"
+      exit 1
+    fi
+    
+    echo "Restore finished at $(date)"
