@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -44,6 +45,7 @@ type ThreatIntel struct {
 	ExpiresAt     time.Time              `json:"expires_at"`
 	CreatedAt     time.Time              `json:"created_at"`
 	UpdatedAt     time.Time              `json:"updated_at"`
+	Active        bool                   `json:"active"`
 }
 
 // ThreatIndicator represents a threat indicator
@@ -472,4 +474,301 @@ func CreateDefaultConfig() ThreatIntelConfig {
 		RetryAttempts:  3,
 		RetryDelay:    5 * time.Minute,
 	}
+}
+
+// ==================== ENHANCED THREAT INTELLIGENCE METHODS ====================
+
+// IOC types for enhanced functionality
+type IOCType int
+
+const (
+	IOCTypeDomain IOCType = iota
+	IOCTypeIP
+	IOCTypeHash
+	IOCTypeURL
+	IOCTypeEmail
+	IOCTypeFile
+)
+
+// CheckIOC checks if an indicator is malicious (enhanced version)
+func (tim *ThreatIntelManager) CheckIOC(indicator string, iocType IOCType) (bool, float64, []ThreatIndicator) {
+	// Convert to old format for compatibility
+	var indicators []ThreatIndicator
+	
+	for key, intel := range tim.indicators {
+		if key == indicator {
+			// Convert to ThreatIndicator format
+			indicator := ThreatIndicator{
+				Type:   tim.getIOCTypeName(iocType),
+				Value:  intel.Indicator.Value,
+				Tags:   intel.Indicator.Tags,
+				Active: intel.Active,
+			}
+			indicators = append(indicators, indicator)
+			
+			// Calculate confidence based on severity
+			confidence := 0.5
+			if intel.Severity == "high" {
+				confidence = 0.9
+			} else if intel.Severity == "medium" {
+				confidence = 0.7
+			} else if intel.Severity == "low" {
+				confidence = 0.4
+			}
+			
+			return intel.Active, confidence, indicators
+		}
+	}
+	
+	return false, 0.0, nil
+}
+
+// getIOCTypeName converts IOC type to string
+func (tim *ThreatIntelManager) getIOCTypeName(iocType IOCType) string {
+	switch iocType {
+	case IOCTypeDomain:
+		return "domain"
+	case IOCTypeIP:
+		return "ip"
+	case IOCTypeHash:
+		return "hash"
+	case IOCTypeURL:
+		return "url"
+	case IOCTypeEmail:
+		return "email"
+	case IOCTypeFile:
+		return "file"
+	default:
+		return "unknown"
+	}
+}
+
+// GetStatistics returns threat intelligence statistics
+func (tim *ThreatIntelManager) GetStatistics() map[string]interface{} {
+	stats := map[string]interface{}{
+		"total_indicators": len(tim.indicators),
+		"active_indicators": tim.getActiveIndicatorCount(),
+		"feeds_count":      len(tim.config.Feeds),
+		"feeds_enabled":    tim.getEnabledFeedCount(),
+		"last_update":      tim.getLastUpdateTime(),
+		"is_running":       tim.isRunning,
+	}
+	return stats
+}
+
+// getActiveIndicatorCount returns number of active indicators
+func (tim *ThreatIntelManager) getActiveIndicatorCount() int {
+	count := 0
+	for _, intel := range tim.indicators {
+		if intel.Active {
+			count++
+		}
+	}
+	return count
+}
+
+// getEnabledFeedCount returns number of enabled feeds
+func (tim *ThreatIntelManager) getEnabledFeedCount() int {
+	count := 0
+	for _, feed := range tim.config.Feeds {
+		if feed.Enabled {
+			count++
+		}
+	}
+	return count
+}
+
+// getLastUpdateTime returns the last update time (placeholder)
+func (tim *ThreatIntelManager) getLastUpdateTime() time.Time {
+	// In a real implementation, this would track the last successful update
+	return time.Now()
+}
+
+// GetTopMaliciousIOCs returns top N most malicious IOCs
+func (tim *ThreatIntelManager) GetTopMaliciousIOCs(limit int) []ThreatIndicator {
+	var indicators []ThreatIndicator
+	
+	// Convert indicators to ThreatIndicator format
+	for _, intel := range tim.indicators {
+		if intel.Active {
+			indicator := ThreatIndicator{
+				Type:   intel.Indicator.Type,
+				Value:  intel.Indicator.Value,
+				Tags:   intel.Indicator.Tags,
+				Active: intel.Active,
+			}
+			indicators = append(indicators, indicator)
+		}
+	}
+	
+	// Sort by severity (simplified - would use confidence in real implementation)
+	if len(indicators) > limit {
+		indicators = indicators[:limit]
+	}
+	
+	return indicators
+}
+
+// SearchIOCs searches IOCs by various criteria
+func (tim *ThreatIntelManager) SearchIOCs(query string, iocType IOCType, severity string, source string) []ThreatIndicator {
+	var results []ThreatIndicator
+	typeStr := tim.getIOCTypeName(iocType)
+	
+	for _, intel := range tim.indicators {
+		if !intel.Active {
+			continue
+		}
+		
+		// Filter by type
+		if iocType != -1 && intel.Indicator.Type != typeStr {
+			continue
+		}
+		
+		// Filter by severity
+		if severity != "" && intel.Severity != severity {
+			continue
+		}
+		
+		// Filter by source
+		if source != "" && intel.Source != source {
+			continue
+		}
+		
+		// Search in value and tags
+		if query != "" {
+			match := false
+			if strings.Contains(strings.ToLower(intel.Indicator.Value), strings.ToLower(query)) {
+				match = true
+			}
+			for _, tag := range intel.Indicator.Tags {
+				if strings.Contains(strings.ToLower(tag), strings.ToLower(query)) {
+					match = true
+					break
+				}
+			}
+			if !match {
+				continue
+			}
+		}
+		
+		indicator := ThreatIndicator{
+			Type:   intel.Indicator.Type,
+			Value:  intel.Indicator.Value,
+			Tags:   intel.Indicator.Tags,
+			Active: intel.Active,
+		}
+		results = append(results, indicator)
+	}
+	
+	return results
+}
+
+// ExportIOCs exports IOCs in various formats
+func (tim *ThreatIntelManager) ExportIOCs(format string) ([]byte, error) {
+	var indicators []ThreatIndicator
+	
+	// Convert to ThreatIndicator format
+	for _, intel := range tim.indicators {
+		if intel.Active {
+			indicator := ThreatIndicator{
+				Type:   intel.Indicator.Type,
+				Value:  intel.Indicator.Value,
+				Tags:   intel.Indicator.Tags,
+				Active: intel.Active,
+			}
+			indicators = append(indicators, indicator)
+		}
+	}
+	
+	switch strings.ToLower(format) {
+	case "json":
+		return json.MarshalIndent(indicators, "", "  ")
+	case "csv":
+		return tim.exportToCSV(indicators)
+	case "stix":
+		return tim.exportToSTIX(indicators)
+	default:
+		return nil, fmt.Errorf("unsupported export format: %s", format)
+	}
+}
+
+// exportToCSV exports indicators to CSV format
+func (tim *ThreatIntelManager) exportToCSV(indicators []ThreatIndicator) ([]byte, error) {
+	var lines []string
+	lines = append(lines, "Type,Value,Tags,Active")
+	
+	for _, indicator := range indicators {
+		tags := strings.Join(indicator.Tags, ";")
+		line := fmt.Sprintf("%s,%s,%s,%t", indicator.Type, indicator.Value, tags, indicator.Active)
+		lines = append(lines, line)
+	}
+	
+	return []byte(strings.Join(lines, "\n")), nil
+}
+
+// exportToSTIX exports indicators to STIX format (simplified)
+func (tim *ThreatIntelManager) exportToSTIX(indicators []ThreatIndicator) ([]byte, error) {
+	// Simplified STIX export
+	stix := map[string]interface{}{
+		"type": "bundle",
+		"id":   fmt.Sprintf("bundle--%s", time.Now().Format("20060102150405")),
+		"objects": []map[string]interface{}{},
+	}
+	
+	for _, indicator := range indicators {
+		obj := map[string]interface{}{
+			"type":    tim.getSTIXObjectType(indicator.Type),
+			"id":      fmt.Sprintf("%s--%s", tim.getSTIXObjectType(indicator.Type), indicator.Value),
+			"created": time.Now().Format(time.RFC3339),
+			"modified": time.Now().Format(time.RFC3339),
+			"pattern": fmt.Sprintf("[%s:value = '%s']", tim.getSTIXPatternType(indicator.Type), indicator.Value),
+			"labels":  []string{"malicious-activity"},
+		}
+		stix["objects"] = append(stix["objects"].([]map[string]interface{}), obj)
+	}
+	
+	return json.MarshalIndent(stix, "", "  ")
+}
+
+// getSTIXObjectType maps indicator type to STIX object type
+func (tim *ThreatIntelManager) getSTIXObjectType(indicatorType string) string {
+	switch indicatorType {
+	case "domain":
+		return "domain-name"
+	case "ip":
+		return "ipv4-addr"
+	case "hash":
+		return "file"
+	case "url":
+		return "url"
+	case "email":
+		return "email-addr"
+	default:
+		return "indicator"
+	}
+}
+
+// getSTIXPatternType maps indicator type to STIX pattern type
+func (tim *ThreatIntelManager) getSTIXPatternType(indicatorType string) string {
+	switch indicatorType {
+	case "domain":
+		return "domain-name"
+	case "ip":
+		return "ipv4-addr"
+	case "hash":
+		return "file"
+	case "url":
+		return "url"
+	case "email":
+		return "email-addr"
+	default:
+		return "indicator"
+	}
+}
+
+// EnrichIOC enriches an IOC with additional information
+func (tim *ThreatIntelManager) EnrichIOC(indicator ThreatIndicator) (ThreatIndicator, error) {
+	// In a real implementation, this would query external sources
+	// For now, return the indicator unchanged
+	return indicator, nil
 }

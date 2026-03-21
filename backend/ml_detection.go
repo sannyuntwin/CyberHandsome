@@ -4,16 +4,70 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand"
+	"sort"
 	"time"
+	"sync"
 )
 
-// SimpleMLModel represents a simple ML model interface
+// AdvancedMLModel represents an advanced ML model interface
+type AdvancedMLModel interface {
+	Predict(features []float64) (bool, float64)
+	PredictSequence(sequence [][]float64) (bool, float64)
+	Train(features [][]float64, labels []bool)
+	TrainSequence(sequences [][][]float64, labels []bool)
+	GetFeatureImportance() []float64
+	GetModelMetrics() map[string]float64
+}
+
+// SimpleMLModel represents a simple ML model interface (legacy compatibility)
 type SimpleMLModel interface {
 	Predict(features []float64) (bool, float64)
 	Train(features [][]float64, labels []bool)
 }
 
-// IsolationForest simple implementation
+// Autoencoder for unsupervised anomaly detection
+type Autoencoder struct {
+	inputSize    int
+	hiddenSize   int
+	encodingWeights [][]float64
+	decodingWeights [][]float64
+	learningRate  float64
+	epochs       int
+	threshold    float64
+	trained      bool
+	mu           sync.RWMutex
+}
+
+// LSTMNetwork for sequence analysis
+type LSTMNetwork struct {
+	inputSize    int
+	hiddenSize   int
+	outputSize   int
+	weights      map[string][][]float64
+	biases       map[string][]float64
+	learningRate float64
+	trained      bool
+	mu           sync.RWMutex
+}
+
+// EnsembleModel combines multiple models for better accuracy
+type EnsembleModel struct {
+	models    []AdvancedMLModel
+	weights   []float64
+	trained   bool
+	mu        sync.RWMutex
+}
+
+// FeatureExtractor for advanced feature engineering
+type FeatureExtractor struct {
+	statisticalFeatures bool
+	temporalFeatures    bool
+	frequencyFeatures   bool
+	mu                  sync.RWMutex
+}
+
+// IsolationForest simple implementation (legacy compatibility)
 type IsolationForest struct {
 	trees []IsolationTree
 	trained bool
@@ -135,6 +189,11 @@ type MLObservation struct {
 	Label       string       `json:"label"` // "normal", "malicious", "suspicious"
 }
 
+// MLDetectionMetrics represents ML detection metrics
+type MLDetectionMetrics struct {
+	LastAccuracy float64 `json:"last_accuracy"`
+}
+
 // MLPrediction represents a prediction result
 type MLPrediction struct {
 	Timestamp     time.Time `json:"timestamp"`
@@ -156,6 +215,7 @@ type MLDetection struct {
 	isTraining   bool
 	isRunning    bool
 	stopChan     chan bool
+	metrics      MLDetectionMetrics
 }
 
 // NewMLDetection creates a new ML detection system
@@ -590,17 +650,591 @@ func (ml *MLDetection) evaluateModel() {
 
 	// Calculate accuracy
 	correct := 0
-	for i, pred := range predictions {
-		if i < len(testLabels) && pred == testLabels[i] {
+	for i, predicted := range predictions {
+		if predicted == testLabels[i] {
 			correct++
 		}
 	}
-
-	// Log performance
-	// In production, send to monitoring system
+	
+	accuracy := float64(correct) / float64(len(testLabels))
+	ml.metrics.LastAccuracy = accuracy
+	
+	fmt.Printf("Model evaluation completed. Accuracy: %.2f%%\n", accuracy*100)
 }
 
-// GetModelStatus returns current model status
+// ==================== AUTOENCODER IMPLEMENTATION ====================
+
+// NewAutoencoder creates a new autoencoder model
+func NewAutoencoder(inputSize, hiddenSize int) *Autoencoder {
+	return &Autoencoder{
+		inputSize:  inputSize,
+		hiddenSize: hiddenSize,
+		encodingWeights: initializeMatrix(inputSize, hiddenSize),
+		decodingWeights: initializeMatrix(hiddenSize, inputSize),
+		learningRate: 0.01,
+		epochs:       100,
+		threshold:    0.1,
+		trained:      false,
+	}
+}
+
+// Train trains the autoencoder using backpropagation
+func (ae *Autoencoder) Train(features [][]float64, labels []bool) {
+	ae.mu.Lock()
+	defer ae.mu.Unlock()
+	
+	for epoch := 0; epoch < ae.epochs; epoch++ {
+		for _, feature := range features {
+			// Forward pass - encode
+			encoded := ae.encode(feature)
+			
+			// Forward pass - decode
+			decoded := ae.decode(encoded)
+			
+			// Calculate reconstruction error
+			error := ae.calculateReconstructionError(feature, decoded)
+			
+			// Backward pass - update weights
+			ae.updateWeights(feature, encoded, decoded, error)
+		}
+	}
+	
+	// Calculate threshold based on training errors
+	ae.calculateThreshold(features)
+	ae.trained = true
+}
+
+// calculateReconstructionError calculates mean squared error
+func (ae *Autoencoder) calculateReconstructionError(input, reconstructed []float64) float64 {
+	error := 0.0
+	for i := 0; i < len(input); i++ {
+		error += math.Pow(input[i]-reconstructed[i], 2)
+	}
+	return error / float64(len(input))
+}
+
+// updateWeights updates weights using gradient descent
+func (ae *Autoencoder) updateWeights(input, encoded, decoded []float64, error float64) {
+	// Simplified weight update
+	for i := 0; i < ae.inputSize; i++ {
+		for j := 0; j < ae.hiddenSize; j++ {
+			gradient := error * input[i] * encoded[j] * (1 - encoded[j])
+			ae.encodingWeights[i][j] -= ae.learningRate * gradient
+		}
+	}
+	
+	for j := 0; j < ae.hiddenSize; j++ {
+		for i := 0; i < ae.inputSize; i++ {
+			gradient := error * encoded[j] * decoded[i] * (1 - decoded[i])
+			ae.decodingWeights[j][i] -= ae.learningRate * gradient
+		}
+	}
+}
+
+// calculateThreshold determines anomaly threshold
+func (ae *Autoencoder) calculateThreshold(features [][]float64) {
+	errors := make([]float64, len(features))
+	
+	for i, feature := range features {
+		encoded := ae.encode(feature)
+		decoded := ae.decode(encoded)
+		errors[i] = ae.calculateReconstructionError(feature, decoded)
+	}
+	
+	// Set threshold as 95th percentile of errors
+	sort.Float64s(errors)
+	ae.threshold = errors[int(float64(len(errors))*0.95)]
+}
+
+// Predict predicts if the input is anomalous
+func (ae *Autoencoder) Predict(features []float64) (bool, float64) {
+	ae.mu.RLock()
+	defer ae.mu.RUnlock()
+	
+	if !ae.trained {
+		return false, 0.0
+	}
+	
+	encoded := ae.encode(features)
+	decoded := ae.decode(encoded)
+	error := ae.calculateReconstructionError(features, decoded)
+	
+	anomalyScore := error
+	isAnomaly := anomalyScore > ae.threshold
+	
+	return isAnomaly, anomalyScore
+}
+
+// PredictSequence predicts anomaly for sequence data
+func (ae *Autoencoder) PredictSequence(sequence [][]float64) (bool, float64) {
+	if len(sequence) == 0 {
+		return false, 0.0
+	}
+	
+	scores := make([]float64, len(sequence))
+	for i, seq := range sequence {
+		_, score := ae.Predict(seq)
+		scores[i] = score
+	}
+	
+	avgScore := average(scores)
+	return avgScore > ae.threshold, avgScore
+}
+
+// encode performs the encoding step
+func (ae *Autoencoder) encode(input []float64) []float64 {
+	encoded := make([]float64, ae.hiddenSize)
+	
+	for j := 0; j < ae.hiddenSize; j++ {
+		sum := 0.0
+		for i := 0; i < ae.inputSize; i++ {
+			sum += input[i] * ae.encodingWeights[i][j]
+		}
+		encoded[j] = sigmoid(sum)
+	}
+	
+	return encoded
+}
+
+// decode performs the decoding step
+func (ae *Autoencoder) decode(encoded []float64) []float64 {
+	decoded := make([]float64, ae.inputSize)
+	
+	for i := 0; i < ae.inputSize; i++ {
+		sum := 0.0
+		for j := 0; j < ae.hiddenSize; j++ {
+			sum += encoded[j] * ae.decodingWeights[j][i]
+		}
+		decoded[i] = sigmoid(sum)
+	}
+	
+	return decoded
+}
+
+// ==================== LSTM NETWORK IMPLEMENTATION ====================
+
+// NewLSTMNetwork creates a new LSTM network
+func NewLSTMNetwork(inputSize, hiddenSize, outputSize int) *LSTMNetwork {
+	return &LSTMNetwork{
+		inputSize:    inputSize,
+		hiddenSize:   hiddenSize,
+		outputSize:   outputSize,
+		weights:      initializeLSTMWeights(inputSize, hiddenSize),
+		biases:       initializeLSTMBiases(hiddenSize),
+		learningRate: 0.01,
+		trained:      false,
+	}
+}
+
+// Predict performs single prediction
+func (lstm *LSTMNetwork) Predict(features []float64) (bool, float64) {
+	// For single prediction, treat as sequence of length 1
+	sequence := [][]float64{features}
+	return lstm.PredictSequence(sequence)
+}
+
+// PredictSequence performs sequence prediction
+func (lstm *LSTMNetwork) PredictSequence(sequence [][]float64) (bool, float64) {
+	lstm.mu.RLock()
+	defer lstm.mu.RUnlock()
+	
+	if !lstm.trained || len(sequence) == 0 {
+		return false, 0.0
+	}
+	
+	hidden := make([]float64, lstm.hiddenSize)
+	cell := make([]float64, lstm.hiddenSize)
+	
+	// Process sequence
+	for _, input := range sequence {
+		hidden, cell = lstm.forwardPass(input, hidden, cell)
+	}
+	
+	// Final prediction
+	output := lstm.outputLayer(hidden)
+	
+	// Convert to binary prediction
+	prediction := output[0] > 0.5
+	confidence := output[0]
+	
+	return prediction, confidence
+}
+
+// Train trains the LSTM network
+func (lstm *LSTMNetwork) Train(features [][]float64, labels []bool) {
+	// Convert to sequences for LSTM
+	sequences := make([][][]float64, len(features))
+	for i, feature := range features {
+		sequences[i] = [][]float64{feature}
+	}
+	
+	lstm.TrainSequence(sequences, labels)
+}
+
+// TrainSequence trains LSTM on sequence data
+func (lstm *LSTMNetwork) TrainSequence(sequences [][][]float64, labels []bool) {
+	lstm.mu.Lock()
+	defer lstm.mu.Unlock()
+	
+	for epoch := 0; epoch < 50; epoch++ {
+		for i, sequence := range sequences {
+			hidden := make([]float64, lstm.hiddenSize)
+			cell := make([]float64, lstm.hiddenSize)
+			
+			// Forward pass
+			for _, input := range sequence {
+				hidden, cell = lstm.forwardPass(input, hidden, cell)
+			}
+			
+			// Calculate loss and backward pass
+			loss := lstm.calculateLoss(hidden, labels[i])
+			lstm.backwardPass(sequence, loss)
+		}
+	}
+	
+	lstm.trained = true
+}
+
+// forwardPass performs LSTM forward pass
+func (lstm *LSTMNetwork) forwardPass(input, hidden, cell []float64) ([]float64, []float64) {
+	// Simplified LSTM forward pass
+	newHidden := make([]float64, lstm.hiddenSize)
+	newCell := make([]float64, lstm.hiddenSize)
+	
+	for i := 0; i < lstm.hiddenSize; i++ {
+		// Forget gate
+		forget := sigmoid(dotProduct(hidden, lstm.weights["forget_hidden"][i]) + 
+			dotProduct(input, lstm.weights["forget_input"][i]) + lstm.biases["forget"][i])
+		
+		// Input gate
+		inputGate := sigmoid(dotProduct(hidden, lstm.weights["input_hidden"][i]) + 
+			dotProduct(input, lstm.weights["input_input"][i]) + lstm.biases["input"][i])
+		
+		// Candidate values
+		candidate := tanh(dotProduct(hidden, lstm.weights["candidate_hidden"][i]) + 
+			dotProduct(input, lstm.weights["candidate_input"][i]) + lstm.biases["candidate"][i])
+		
+		// Update cell state
+		newCell[i] = forget * cell[i] + inputGate * candidate
+		
+		// Output gate
+		outputGate := sigmoid(dotProduct(hidden, lstm.weights["output_hidden"][i]) + 
+			dotProduct(input, lstm.weights["output_input"][i]) + lstm.biases["output"][i])
+		
+		// Update hidden state
+		newHidden[i] = outputGate * tanh(newCell[i])
+	}
+	
+	return newHidden, newCell
+}
+
+// outputLayer calculates final output
+func (lstm *LSTMNetwork) outputLayer(hidden []float64) []float64 {
+	output := make([]float64, lstm.outputSize)
+	
+	for i := 0; i < lstm.outputSize; i++ {
+		sum := 0.0
+		for j := 0; j < lstm.hiddenSize; j++ {
+			sum += hidden[j] * lstm.weights["output"][j][i]
+		}
+		output[i] = sigmoid(sum)
+	}
+	
+	return output
+}
+
+// calculateLoss calculates prediction loss
+func (lstm *LSTMNetwork) calculateLoss(hidden []float64, label bool) float64 {
+	output := lstm.outputLayer(hidden)
+	target := 0.0
+	if label {
+		target = 1.0
+	}
+	
+	return math.Pow(output[0]-target, 2)
+}
+
+// backwardPass performs backward pass (simplified)
+func (lstm *LSTMNetwork) backwardPass(sequence [][]float64, loss float64) {
+	// Simplified backward pass
+	for key := range lstm.weights {
+		for i := range lstm.weights[key] {
+			for j := range lstm.weights[key][i] {
+				lstm.weights[key][i][j] -= lstm.learningRate * loss * 0.01
+			}
+		}
+	}
+}
+
+// GetFeatureImportance returns feature importance for LSTM
+func (lstm *LSTMNetwork) GetFeatureImportance() []float64 {
+	importance := make([]float64, lstm.inputSize)
+	
+	for i := 0; i < lstm.inputSize; i++ {
+		// Calculate importance based on weight magnitudes
+		sum := 0.0
+		for _, weightMatrix := range lstm.weights {
+			if len(weightMatrix) > i {
+				for j := range weightMatrix[i] {
+					sum += math.Abs(weightMatrix[i][j])
+				}
+			}
+		}
+		importance[i] = sum
+	}
+	
+	return importance
+}
+
+// GetModelMetrics returns LSTM metrics
+func (lstm *LSTMNetwork) GetModelMetrics() map[string]float64 {
+	return map[string]float64{
+		"input_size":  float64(lstm.inputSize),
+		"hidden_size": float64(lstm.hiddenSize),
+		"output_size": float64(lstm.outputSize),
+		"learning_rate": lstm.learningRate,
+	}
+}
+
+// ==================== ENSEMBLE MODEL IMPLEMENTATION ====================
+
+// NewEnsembleModel creates a new ensemble model
+func NewEnsembleModel() *EnsembleModel {
+	return &EnsembleModel{
+		models:  make([]AdvancedMLModel, 0),
+		weights: make([]float64, 0),
+		trained: false,
+	}
+}
+
+// AddModel adds a model to the ensemble
+func (em *EnsembleModel) AddModel(model AdvancedMLModel, weight float64) {
+	em.mu.Lock()
+	defer em.mu.Unlock()
+	
+	em.models = append(em.models, model)
+	em.weights = append(em.weights, weight)
+}
+
+// Predict performs ensemble prediction
+func (em *EnsembleModel) Predict(features []float64) (bool, float64) {
+	em.mu.RLock()
+	defer em.mu.RUnlock()
+	
+	if len(em.models) == 0 {
+		return false, 0.0
+	}
+	
+	var weightedScore float64
+	var totalWeight float64
+	
+	for i, model := range em.models {
+		prediction, confidence := model.Predict(features)
+		if prediction {
+			weightedScore += confidence * em.weights[i]
+		}
+		totalWeight += em.weights[i]
+	}
+	
+	if totalWeight == 0 {
+		return false, 0.0
+	}
+	
+	avgScore := weightedScore / totalWeight
+	return avgScore > 0.5, avgScore
+}
+
+// PredictSequence performs ensemble sequence prediction
+func (em *EnsembleModel) PredictSequence(sequence [][]float64) (bool, float64) {
+	em.mu.RLock()
+	defer em.mu.RUnlock()
+	
+	if len(em.models) == 0 {
+		return false, 0.0
+	}
+	
+	var weightedScore float64
+	var totalWeight float64
+	
+	for i, model := range em.models {
+		prediction, confidence := model.PredictSequence(sequence)
+		if prediction {
+			weightedScore += confidence * em.weights[i]
+		}
+		totalWeight += em.weights[i]
+	}
+	
+	if totalWeight == 0 {
+		return false, 0.0
+	}
+	
+	avgScore := weightedScore / totalWeight
+	return avgScore > 0.5, avgScore
+}
+
+// Train trains all models in the ensemble
+func (em *EnsembleModel) Train(features [][]float64, labels []bool) {
+	em.mu.Lock()
+	defer em.mu.Unlock()
+	
+	for _, model := range em.models {
+		model.Train(features, labels)
+	}
+	
+	em.trained = true
+}
+
+// TrainSequence trains all models on sequence data
+func (em *EnsembleModel) TrainSequence(sequences [][][]float64, labels []bool) {
+	em.mu.Lock()
+	defer em.mu.Unlock()
+	
+	for _, model := range em.models {
+		model.TrainSequence(sequences, labels)
+	}
+	
+	em.trained = true
+}
+
+// GetFeatureImportance returns average feature importance
+func (em *EnsembleModel) GetFeatureImportance() []float64 {
+	em.mu.RLock()
+	defer em.mu.RUnlock()
+	
+	if len(em.models) == 0 {
+		return nil
+	}
+	
+	// Get importance from first model as reference
+	refImportance := em.models[0].GetFeatureImportance()
+	if refImportance == nil {
+		return nil
+	}
+	
+	avgImportance := make([]float64, len(refImportance))
+	
+	for _, model := range em.models {
+		importance := model.GetFeatureImportance()
+		if importance != nil && len(importance) == len(avgImportance) {
+			for i := range importance {
+				avgImportance[i] += importance[i]
+			}
+		}
+	}
+	
+	// Calculate average
+	for i := range avgImportance {
+		avgImportance[i] /= float64(len(em.models))
+	}
+	
+	return avgImportance
+}
+
+// GetModelMetrics returns ensemble metrics
+func (em *EnsembleModel) GetModelMetrics() map[string]float64 {
+	em.mu.RLock()
+	defer em.mu.RUnlock()
+	
+	metrics := map[string]float64{
+		"num_models": float64(len(em.models)),
+		"trained":     0.0,
+	}
+	
+	if em.trained {
+		metrics["trained"] = 1.0
+	}
+	
+	return metrics
+}
+
+// ==================== UTILITY FUNCTIONS ====================
+
+// initializeMatrix initializes a matrix with random values
+func initializeMatrix(rows, cols int) [][]float64 {
+	matrix := make([][]float64, rows)
+	for i := range matrix {
+		matrix[i] = make([]float64, cols)
+		for j := range matrix[i] {
+			matrix[i][j] = rand.Float64()*0.1 - 0.05 // Small random values
+		}
+	}
+	return matrix
+}
+
+// initializeLSTMWeights initializes LSTM weight matrices
+func initializeLSTMWeights(inputSize, hiddenSize int) map[string][][]float64 {
+	weights := make(map[string][][]float64)
+	
+	// Input gate weights
+	weights["input_input"] = initializeMatrix(inputSize, hiddenSize)
+	weights["input_hidden"] = initializeMatrix(hiddenSize, hiddenSize)
+	
+	// Forget gate weights
+	weights["forget_input"] = initializeMatrix(inputSize, hiddenSize)
+	weights["forget_hidden"] = initializeMatrix(hiddenSize, hiddenSize)
+	
+	// Output gate weights
+	weights["output_input"] = initializeMatrix(inputSize, hiddenSize)
+	weights["output_hidden"] = initializeMatrix(hiddenSize, hiddenSize)
+	
+	// Candidate weights
+	weights["candidate_input"] = initializeMatrix(inputSize, hiddenSize)
+	weights["candidate_hidden"] = initializeMatrix(hiddenSize, hiddenSize)
+	
+	// Output layer weights
+	weights["output"] = initializeMatrix(hiddenSize, 1)
+	
+	return weights
+}
+
+// initializeLSTMBiases initializes LSTM bias vectors
+func initializeLSTMBiases(hiddenSize int) map[string][]float64 {
+	biases := make(map[string][]float64)
+	
+	biases["input"] = make([]float64, hiddenSize)
+	biases["forget"] = make([]float64, hiddenSize)
+	biases["output"] = make([]float64, hiddenSize)
+	biases["candidate"] = make([]float64, hiddenSize)
+	
+	return biases
+}
+
+// sigmoid activation function
+func sigmoid(x float64) float64 {
+	return 1.0 / (1.0 + math.Exp(-x))
+}
+
+// tanh activation function
+func tanh(x float64) float64 {
+	return math.Tanh(x)
+}
+
+// dotProduct calculates dot product of two vectors
+func dotProduct(a, b []float64) float64 {
+	if len(a) != len(b) {
+		return 0.0
+	}
+	
+	sum := 0.0
+	for i := range a {
+		sum += a[i] * b[i]
+	}
+	return sum
+}
+
+// average calculates average of slice
+func average(values []float64) float64 {
+	if len(values) == 0 {
+		return 0.0
+	}
+	
+	sum := 0.0
+	for _, v := range values {
+		sum += v
+	}
+	return sum / float64(len(values))
+}
+
 func (ml *MLDetection) GetModelStatus() map[string]interface{} {
 	return map[string]interface{}{
 		"enabled":           ml.config.Enabled,

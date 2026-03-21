@@ -33,6 +33,7 @@ type Server struct {
 	haManager        *HAManager
 	mlDetection      *MLDetection
 	threatIntel      *ThreatIntelManager
+	playbookEngine   *SimplePlaybookEngine
 	responseEngine   *ResponseEngine
 	realTimeAlerts   *RealTimeAlertingSystem
 	forensicsManager   *ForensicsManager
@@ -102,8 +103,12 @@ func NewServer(config *Config) (*Server, error) {
 	}
 	mlDetection := NewMLDetection(mlConfig)
 
-	threatIntelConfig := CreateDefaultConfig()
+	threatIntelConfig := CreateDefaultThreatIntelConfig()
 	threatIntel := NewThreatIntelManager(threatIntelConfig)
+	
+	// Initialize enhanced response automation
+	playbookEngine := NewSimplePlaybookEngine()
+	
 	responseEngine := NewResponseEngine()
 	realTimeAlerts := NewRealTimeAlertingSystem(db)
 	
@@ -129,6 +134,7 @@ func NewServer(config *Config) (*Server, error) {
 		haManager:            haManager,
 		mlDetection:          mlDetection,
 		threatIntel:          threatIntel,
+		playbookEngine:       playbookEngine,
 		responseEngine:       responseEngine,
 		realTimeAlerts:       realTimeAlerts,
 		forensicsManager:   forensicsManager,
@@ -308,12 +314,24 @@ func (s *Server) setupRoutes() *gin.Engine {
 			threatIntel := protected.Group("/threat-intel")
 			{
 				threatIntel.GET("/status", s.requireRole("analyst", "admin"), s.handleGetThreatIntelStatus)
-				threatIntel.GET("/threats", s.requireRole("analyst", "admin"), s.handleGetActiveThreats)
-				threatIntel.GET("/threats/:type", s.requireRole("analyst", "admin"), s.handleGetThreatsByType)
-				threatIntel.GET("/threats/severity/:severity", s.requireRole("analyst", "admin"), s.handleGetThreatsBySeverity)
-				threatIntel.POST("/threats", s.requireRole("admin"), s.handleAddCustomThreat)
-				threatIntel.PUT("/threats/:id", s.requireRole("admin"), s.handleUpdateThreat)
-				threatIntel.DELETE("/threats/:id", s.requireRole("admin"), s.handleRemoveThreat)
+				threatIntel.GET("/statistics", s.requireRole("analyst", "admin"), s.handleGetThreatIntelStatistics)
+				threatIntel.POST("/check-ioc", s.requireRole("analyst", "admin"), s.handleCheckIOC)
+				threatIntel.GET("/top-malicious", s.requireRole("analyst", "admin"), s.handleGetTopMaliciousIOCs)
+				threatIntel.GET("/search", s.requireRole("analyst", "admin"), s.handleSearchIOCs)
+				threatIntel.GET("/export", s.requireRole("admin"), s.handleExportIOCs)
+				threatIntel.POST("/start", s.requireRole("admin"), s.handleStartThreatIntel)
+				threatIntel.POST("/stop", s.requireRole("admin"), s.handleStopThreatIntel)
+			}
+
+			// Response Automation endpoints
+			playbooks := protected.Group("/playbooks")
+			{
+				playbooks.GET("", s.requireRole("analyst", "admin"), s.handleGetPlaybooks)
+				playbooks.GET("/:id", s.requireRole("analyst", "admin"), s.handleGetPlaybook)
+				playbooks.POST("/:id/execute", s.requireRole("analyst", "admin"), s.handleExecutePlaybook)
+				playbooks.GET("/statistics", s.requireRole("analyst", "admin"), s.handleGetPlaybookStatistics)
+				playbooks.POST("/start", s.requireRole("admin"), s.handleStartPlaybookEngine)
+				playbooks.POST("/stop", s.requireRole("admin"), s.handleStopPlaybookEngine)
 			}
 
 			mobile := protected.Group("/mobile")
