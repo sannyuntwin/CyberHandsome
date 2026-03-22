@@ -516,6 +516,48 @@ func (db *Database) CleanupOldAlerts(retentionDays int) error {
 	return nil
 }
 
+// InitializeDefaultUser creates a default admin user if none exists
+func (db *Database) InitializeDefaultUser() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Check if users already exist
+	count, err := db.usersCollection.CountDocuments(ctx, bson.M{})
+	if err != nil {
+		return fmt.Errorf("failed to count users: %v", err)
+	}
+
+	if count > 0 {
+		return nil // Users already exist
+	}
+
+	// Create default admin user
+	authService := NewAuthService(db, "default-secret-key", 24*time.Hour)
+	hashedPassword, err := authService.HashPassword("admin123")
+	if err != nil {
+		return fmt.Errorf("failed to hash default password: %v", err)
+	}
+
+	defaultUser := User{
+		ID:       primitive.NewObjectID().Hex(),
+		Username: "admin",
+		Email:    "admin@cyberhandsome.local",
+		Password: hashedPassword,
+		Roles:    []string{"admin"},
+		IsActive: true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	_, err = db.usersCollection.InsertOne(ctx, defaultUser)
+	if err != nil {
+		return fmt.Errorf("failed to create default user: %v", err)
+	}
+
+	log.Println("Default admin user created: admin/admin123")
+	return nil
+}
+
 // CleanupOldAuditLogs removes audit logs older than retention period
 func (db *Database) CleanupOldAuditLogs(retentionDays int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

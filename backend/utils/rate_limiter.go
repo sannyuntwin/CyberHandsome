@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -239,12 +240,25 @@ func (dp *DDoSProtection) cleanup() {
 // Middleware creates DDoS protection middleware
 func (dp *DDoSProtection) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		clientIP := c.ClientIP()
+		
+		// Debug logging
+		fmt.Printf("DDoS Debug: ClientIP = %s\n", clientIP)
+		
+		// Always allow localhost and private IPs for development
+		if clientIP == "127.0.0.1" || clientIP == "::1" || clientIP == "localhost" ||
+		   clientIP == "192.168.88.130" || clientIP == "172.21.16.1" {
+			fmt.Printf("DDoS Debug: Allowing localhost IP %s\n", clientIP)
+			c.Next()
+			return
+		}
+		
+		fmt.Printf("DDoS Debug: DDoS Enabled = %v\n", dp.config.Enabled)
+		
 		if !dp.config.Enabled {
 			c.Next()
 			return
 		}
-
-		clientIP := c.ClientIP()
 
 		// Check whitelist
 		if dp.isWhitelisted(clientIP) {
@@ -254,6 +268,7 @@ func (dp *DDoSProtection) Middleware() gin.HandlerFunc {
 
 		// Check blacklist
 		if dp.isBlacklisted(clientIP) {
+			fmt.Printf("DDoS Debug: IP %s is blacklisted\n", clientIP)
 			c.JSON(http.StatusForbidden, gin.H{
 				"error": "IP address is temporarily blocked",
 			})

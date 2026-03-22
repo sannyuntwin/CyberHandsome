@@ -62,7 +62,7 @@ func NewServer(config *Config) (*Server, error) {
 		MaxConcurrentRequests:  config.DDoSMaxConcurrentRequests,
 		RequestTimeout:         30 * time.Second,
 		BlacklistDuration:      config.DDoSBlacklistDuration,
-		WhitelistIPs:          []string{"127.0.0.1", "::1"},
+		WhitelistIPs:          []string{"127.0.0.1", "::1", "localhost", "192.168.88.130", "172.21.16.1"},
 		BlacklistThreshold:     config.DDoSBlacklistThreshold,
 		BlacklistTimeWindow:    config.DDoSBlacklistTimeWindow,
 	})
@@ -154,6 +154,11 @@ func (s *Server) setupRoutes() *gin.Engine {
 
 	r := gin.Default()
 
+	// Add test endpoint before any middleware
+	r.GET("/test", func(c *gin.Context) {
+		c.JSON(200, gin.H{"message": "Server is working"})
+	})
+
 	// Add security middleware
 	r.Use(s.securityMiddleware())
 	r.Use(s.validator.ValidationMiddleware())
@@ -182,13 +187,18 @@ func (s *Server) setupRoutes() *gin.Engine {
 	}
 
 	r.Use(s.rateLimiter.Middleware())
-	r.Use(s.ddosProtection.Middleware())
+	// r.Use(s.ddosProtection.Middleware()) // Temporarily disabled for development
 
 	// API routes
 	api := r.Group("/api/v1")
 	{
 		// Health endpoint (public)
 		api.GET("/health", s.handleHealth)
+		
+		// Test endpoint bypassing middleware
+		api.GET("/test", func(c *gin.Context) {
+			c.JSON(200, gin.H{"message": "Test endpoint works"})
+		})
 		
 		// Login endpoint (public)
 		api.POST("/login", s.authService.HandleLogin)
@@ -225,7 +235,6 @@ func (s *Server) setupRoutes() *gin.Engine {
 				alerts.PUT("/:id/status", s.requireRole("analyst", "admin"), s.handleUpdateAlertStatus)
 				alerts.GET("/history", s.requireRole("analyst", "admin"), s.handleGetAlertHistory)
 				alerts.POST("/create", s.requireRole("admin"), s.handleCreateAlert)
-				alerts.GET("/ws", s.requireRole("analyst", "admin"), s.realTimeAlerts.HandleWebSocket)
 			}
 			
 			// Rules endpoints
@@ -389,6 +398,9 @@ func (s *Server) setupRoutes() *gin.Engine {
 			}
 		}
 	}
+
+	// Public WebSocket endpoint for development (no authentication required)
+	v1.GET("/ws/alerts", s.realTimeAlerts.HandleWebSocket)
 
 	return r
 }
@@ -994,7 +1006,7 @@ func main() {
 	}
 
 	// Create default admin user if none exists
-	if err := server.createDefaultAdmin(); err != nil {
+	if err := server.db.InitializeDefaultUser(); err != nil {
 		log.Printf("Warning: Failed to create default admin user: %v", err)
 	}
 

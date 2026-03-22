@@ -1,23 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Activity, AlertTriangle, TrendingUp, Brain, Target, Clock, MapPin, Device, Network, FileText, BarChart3, Eye, Settings, Download, Filter, Search, Calendar, Shield, UserCheck, Zap, Database, Cpu } from 'lucide-react';
+import { Users, AlertTriangle, TrendingUp, Brain, Target, Clock, FileText, Eye, Settings, Download, UserCheck, Cpu } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Progress } from '../ui/progress';
-import { Alert, AlertDescription } from '../ui/alert';
 import { Input } from '../ui/input';
 
 const EnhancedUEBA = () => {
   const [activeTab, setActiveTab] = useState('overview');
-  const [selectedUser, setSelectedUser] = useState('all');
   const [selectedRiskLevel, setSelectedRiskLevel] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [userProfiles, setUserProfiles] = useState([]);
   const [entityProfiles, setEntityProfiles] = useState([]);
   const [anomalies, setAnomalies] = useState([]);
-  const [peerGroups, setPeerGroups] = useState([]);
   const [riskModels, setRiskModels] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -240,39 +236,6 @@ const EnhancedUEBA = () => {
         indicators: ['large_transfer', 'unusual_destination', 'off_hours'],
         mitre_technique: 'T1041',
         status: 'active',
-      },
-    ]);
-
-    setPeerGroups([
-      {
-        group_id: 'engineering-peer-group',
-        name: 'Engineering Department',
-        criteria: 'department',
-        user_ids: ['user001', 'user003', 'user004', 'user005', 'user006'],
-        baseline: {
-          avg_login_time: 510, // 8.5 hours
-          avg_session_length: 480, // 8 hours
-          avg_data_access: 2048000, // 2MB
-          common_commands: ['git', 'npm', 'code', 'docker'],
-          risk_distribution: { 'low': 75, 'medium': 20, 'high': 5 },
-        },
-        created_at: '2024-01-01T00:00:00Z',
-        last_updated: '2024-01-15T16:00:00Z',
-      },
-      {
-        group_id: 'finance-peer-group',
-        name: 'Finance Department',
-        criteria: 'department',
-        user_ids: ['user002', 'user007', 'user008'],
-        baseline: {
-          avg_login_time: 420, // 7 hours
-          avg_session_length: 420, // 7 hours
-          avg_data_access: 768000, // 768KB
-          common_commands: ['excel', 'outlook', 'erp'],
-          risk_distribution: { 'low': 90, 'medium': 8, 'high': 2 },
-        },
-        created_at: '2024-01-01T00:00:00Z',
-        last_updated: '2024-01-15T16:00:00Z',
       },
     ]);
 

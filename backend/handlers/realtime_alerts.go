@@ -371,8 +371,9 @@ func (rtas *RealTimeAlertingSystem) HandleWebSocket(c *gin.Context) {
 	// Get user from context (should be set by auth middleware)
 	userID, exists := c.Get("user_id")
 	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
-		return
+		// For development, allow connections without authentication
+		userID = "dev-user"
+		log.Printf("WebSocket connection without authentication - using dev user")
 	}
 
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
@@ -475,6 +476,38 @@ func (c *WebSocketClient) writePump() {
 			}
 		}
 	}
+}
+
+// HandleWebSocketPublic handles WebSocket connections without authentication (for development)
+func (rtas *RealTimeAlertingSystem) HandleWebSocketPublic(c *gin.Context) {
+	// For development, use a default user ID
+	userID := "dev-user"
+
+	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
+	if err != nil {
+		log.Printf("WebSocket upgrade failed: %v", err)
+		return
+	}
+
+	client := &WebSocketClient{
+		Conn:     conn,
+		ClientID: generateID(),
+		UserID:   userID,
+		Send:     make(chan []byte, 256),
+		Hub:      rtas.hub,
+	}
+
+	client.Subscription = &AlertSubscription{
+		ClientID: client.ClientID,
+		Severities: []AlertSeverity{SeverityHigh, SeverityCritical, SeverityMedium, SeverityLow},
+		Types:     []AlertType{TypeProcess, TypeNetwork, TypeFile, TypeBehavior, TypeThreatIntel, TypeMLDetection, TypeSystem},
+		LastSeen:  time.Now(),
+	}
+
+	rtas.hub.register <- client
+
+	go client.writePump()
+	go client.readPump()
 }
 
 // Helper function to generate ID

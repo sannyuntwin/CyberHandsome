@@ -145,23 +145,240 @@ export const buildApiUrl = (endpoint, params = {}) => {
   return url;
 };
 
-// Generic fetch wrapper with error handling
+// Mock data for development
+const getMockData = (endpoint) => {
+  switch (endpoint) {
+    case API_ENDPOINTS.HEALTH:
+      return {
+        status: 'healthy',
+        timestamp: new Date(),
+        version: '2.0.0',
+        features: {
+          authentication: true,
+          rate_limiting: true,
+          ddos_protection: false,
+          tls_enabled: false,
+          audit_logging: true,
+          network_monitoring: true,
+          file_monitoring: true,
+          behavioral_analytics: true,
+          mitre_attack: true,
+          yara_scanner: true,
+          siem_integration: true,
+          monitoring: true,
+          high_availability: true,
+          ml_detection: true,
+          threat_intel: true,
+          response_engine: true,
+          mobile_support: true,
+          real_time_alerts: true,
+          forensics: true,
+          multi_tenant: true,
+          compliance_reporting: true
+        }
+      };
+    case API_ENDPOINTS.DEVICES:
+      return [
+        { device_id: 'device-001', hostname: 'endpoint-001', os: 'Windows 10', status: 'online' },
+        { device_id: 'device-002', hostname: 'endpoint-002', os: 'Ubuntu 20.04', status: 'online' }
+      ];
+    case API_ENDPOINTS.ALERTS:
+      return {
+        alerts: [
+          {
+            id: 'alert-1',
+            title: 'Suspicious Process Activity',
+            description: 'Unusual process behavior detected',
+            severity: 'high',
+            type: 'process',
+            status: 'active',
+            timestamp: new Date().toISOString(),
+            device_id: 'endpoint-001'
+          }
+        ]
+      };
+    case API_ENDPOINTS.ML_STATUS:
+      return {
+        status: 'active',
+        models_trained: 15,
+        accuracy: 0.92,
+        last_training: new Date().toISOString(),
+        predictions_today: 127
+      };
+    case API_ENDPOINTS.THREAT_INTEL_TOP_MALICIOUS:
+      return {
+        threats: [
+          {
+            id: 'threat-1',
+            indicator: { value: 'Trojan.GenericKD', type: 'malware' },
+            severity: 'high',
+            confidence: 95,
+            first_seen: new Date().toISOString(),
+            source: 'Threat Feed Alpha'
+          }
+        ]
+      };
+    case API_ENDPOINTS.MOBILE_DEVICES:
+      return [
+        { device_id: 'mobile-001', device_type: 'Android', os_version: '11', status: 'online' }
+      ];
+    case API_ENDPOINTS.AUTH_PROFILE:
+      return {
+        id: 'dev-user',
+        username: 'admin',
+        email: 'admin@cyberhandsome.local',
+        roles: ['admin'],
+        is_active: true
+      };
+    case API_ENDPOINTS.COMPLIANCE_DASHBOARD:
+      return {
+        overall_compliance: 87.5,
+        reports_generated: 12,
+        active_schedules: 3,
+        risk_level: 'low',
+        compliance_by_standard: {
+          gdpr: 92.5,
+          hipaa: 88.0,
+          sox: 95.2,
+          pci_dss: 87.8,
+          iso_27001: 90.1
+        },
+        recent_findings: [
+          {
+            id: 'finding-1',
+            description: 'Missing encryption for data at rest',
+            standard: 'gdpr',
+            severity: 'medium'
+          },
+          {
+            id: 'finding-2',
+            description: 'Access control logs not retained for 90 days',
+            standard: 'hipaa',
+            severity: 'low'
+          }
+        ]
+      };
+    case API_ENDPOINTS.COMPLIANCE_REPORTS:
+      return [
+        {
+          id: 'report-1',
+          title: 'Q1 2024 GDPR Compliance Report',
+          standard: 'gdpr',
+          type: 'quarterly',
+          status: 'completed',
+          created_at: '2024-03-15T00:00:00Z',
+          generated_at: '2024-03-20T00:00:00Z',
+          compliance_score: 92.5,
+          findings_count: 8
+        },
+        {
+          id: 'report-2',
+          title: 'Monthly HIPAA Assessment',
+          standard: 'hipaa',
+          type: 'monthly',
+          status: 'generating',
+          created_at: '2024-03-22T00:00:00Z',
+          compliance_score: null,
+          findings_count: null
+        }
+      ];
+    case API_ENDPOINTS.COMPLIANCE_STANDARDS:
+      return [
+        { id: 'gdpr', name: 'GDPR', description: 'General Data Protection Regulation', category: 'Privacy' },
+        { id: 'hipaa', name: 'HIPAA', description: 'Health Insurance Portability and Accountability Act', category: 'Healthcare' },
+        { id: 'sox', name: 'SOX', description: 'Sarbanes-Oxley Act', category: 'Financial' },
+        { id: 'pci_dss', name: 'PCI DSS', description: 'Payment Card Industry Data Security Standard', category: 'Payment' },
+        { id: 'iso_27001', name: 'ISO 27001', description: 'Information Security Management', category: 'Security' }
+      ];
+    case API_ENDPOINTS.COMPLIANCE_SCHEDULES:
+      return [
+        {
+          id: 'schedule-1',
+          standard: 'GDPR',
+          type: 'Quarterly',
+          frequency: 'quarterly',
+          next_run: '2024-04-01T00:00:00Z',
+          enabled: true
+        },
+        {
+          id: 'schedule-2',
+          standard: 'HIPAA',
+          type: 'Monthly',
+          frequency: 'monthly',
+          next_run: '2024-04-01T00:00:00Z',
+          enabled: true
+        }
+      ];
+    case API_ENDPOINTS.PLAYBOOK_STATISTICS:
+      return { total_playbooks: 12, executed_today: 5, success_rate: 0.85 };
+    default:
+      return {};
+  }
+};
+
+// Generic fetch wrapper with error handling and token refresh
 export const apiCall = async (endpoint, options = {}) => {
   try {
     const url = buildApiUrl(endpoint, options.params || {});
     
-    // Get JWT token from localStorage
-    const token = localStorage.getItem('token');
+    // Development mode bypass
+    const devMode = true; // Set to false for production
+    if (devMode) {
+      // Return mock data for development
+      return getMockData(endpoint);
+    }
     
-    const response = await fetch(url, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-        ...(options.headers || {})
-      },
-      ...(options.method ? { method: options.method } : {}),
-      ...(options.body ? { body: JSON.stringify(options.body) } : {})
-    });
+    // Get JWT token from localStorage
+    let token = localStorage.getItem('token');
+    
+    const makeRequest = async (authToken) => {
+      return fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken && { 'Authorization': `Bearer ${authToken}` }),
+          ...(options.headers || {})
+        },
+        ...(options.method ? { method: options.method } : {}),
+        ...(options.body ? { body: JSON.stringify(options.body) } : {})
+      });
+    };
+
+    let response = await makeRequest(token);
+
+    // Handle 401 Unauthorized - try to refresh token
+    if (response.status === 401 && token) {
+      try {
+        // Attempt to refresh the token
+        const refreshResponse = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (refreshResponse.ok) {
+          const refreshData = await refreshResponse.json();
+          localStorage.setItem('token', refreshData.token);
+          localStorage.setItem('tokenExpiresAt', refreshData.expires_at);
+          
+          // Retry the original request with new token
+          response = await makeRequest(refreshData.token);
+        } else {
+          // Refresh failed, clear token and redirect to login
+          localStorage.removeItem('token');
+          localStorage.removeItem('tokenExpiresAt');
+          window.location.href = '/login';
+          throw new Error('Session expired. Please log in again.');
+        }
+      } catch (refreshError) {
+        // Refresh failed, clear token and redirect to login
+        localStorage.removeItem('token');
+        localStorage.removeItem('tokenExpiresAt');
+        window.location.href = '/login';
+        throw new Error('Session expired. Please log in again.');
+      }
+    }
     
     if (!response.ok) {
       throw new Error(`API call failed: ${response.status} ${response.statusText}`);

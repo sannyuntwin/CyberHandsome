@@ -256,10 +256,10 @@ const MobileDashboard = () => {
                   <CardTitle>Device Information</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {devices
-                    .filter(d => d.device_id === selectedDevice)
-                    .map(device => (
-                      <div key={device.device_id} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(() => {
+                    const device = devices.find(d => d.device_id === selectedDevice);
+                    return device ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <div className="flex items-center space-x-2">
                             <Smartphone className="h-4 w-4 text-muted-foreground" />
@@ -304,7 +304,8 @@ const MobileDashboard = () => {
                           )}
                         </div>
                       </div>
-                    ))}
+                    ) : null;
+                  })()}
                 </CardContent>
               </Card>
 

@@ -9,6 +9,7 @@ import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { Progress } from '../ui/progress';
+import { API_ENDPOINTS, apiCall } from '../../utils/api';
 import { 
   Plus, 
   Download, 
@@ -37,51 +38,68 @@ const ComplianceReporting = () => {
   });
 
   useEffect(() => {
-    fetchDashboard();
-    fetchReports();
-    fetchStandards();
-    fetchSchedules();
+    const initializeData = async () => {
+      try {
+        await Promise.allSettled([
+          fetchDashboard(),
+          fetchReports(),
+          fetchStandards(),
+          fetchSchedules()
+        ]);
+      } catch (error) {
+        console.error('Error initializing compliance data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    initializeData();
   }, []);
 
   const fetchDashboard = async () => {
     try {
-      const response = await fetch('/api/compliance/dashboard');
-      const data = await response.json();
-      setDashboard(data.dashboard || {});
+      const data = await apiCall(API_ENDPOINTS.COMPLIANCE_DASHBOARD);
+      setDashboard(data || {});
     } catch (error) {
-      console.error('Failed to fetch dashboard:', error);
+      console.error('Failed to fetch compliance dashboard:', error);
+      setDashboard({
+        overall_compliance: 0,
+        reports_generated: 0,
+        active_schedules: 0,
+        risk_level: 'low',
+        compliance_by_standard: {},
+        recent_findings: []
+      });
     }
   };
 
   const fetchReports = async () => {
     try {
-      const response = await fetch('/api/compliance/reports');
-      const data = await response.json();
-      setReports(data.reports || []);
+      const data = await apiCall(API_ENDPOINTS.COMPLIANCE_REPORTS);
+      setReports(data || []);
     } catch (error) {
       console.error('Failed to fetch reports:', error);
-    } finally {
-      setLoading(false);
+      setReports([]);
     }
   };
 
   const fetchStandards = async () => {
     try {
-      const response = await fetch('/api/compliance/standards');
-      const data = await response.json();
-      setStandards(data.standards || []);
+      const data = await apiCall(API_ENDPOINTS.COMPLIANCE_STANDARDS);
+      setStandards(data || []);
     } catch (error) {
       console.error('Failed to fetch standards:', error);
+      setStandards([]);
     }
   };
 
   const fetchSchedules = async () => {
     try {
-      const response = await fetch('/api/compliance/schedules');
-      const data = await response.json();
-      setSchedules(data.schedules || []);
+      const data = await apiCall(API_ENDPOINTS.COMPLIANCE_SCHEDULES);
+      setSchedules(data || []);
     } catch (error) {
       console.error('Failed to fetch schedules:', error);
+      setSchedules([]);
     }
   };
 

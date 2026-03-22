@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './components/Auth/Login';
+import LoginForm from './components/Auth/LoginForm';
 import Welcome from './components/Welcome/Welcome';
 import AuthenticatedLayout from './components/Layout/AuthenticatedLayout';
 import DashboardOverview from './components/Dashboard/Overview';
@@ -21,7 +21,7 @@ import RealTimeAlerts from './components/Alerts/RealTimeAlerts';
 import ForensicsInvestigation from './components/Forensics/ForensicsInvestigation';
 import MultiTenantManagement from './components/Tenant/MultiTenantManagement';
 import ComplianceReporting from './components/Compliance/ComplianceReporting';
-import { AuthProvider, useAuth } from './hooks/useAuth';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './components/Settings/ThemeContext';
 import { 
   LayoutDashboard, 
@@ -44,7 +44,7 @@ import {
 } from 'lucide-react';
 
 const AppContent = () => {
-  const { user, login, logout, loading } = useAuth();
+  const { user, logout, loading } = useAuth();
 
   const navigation = [
     {
@@ -166,7 +166,7 @@ const AppContent = () => {
         <Route path="/" element={<Welcome />} />
         <Route 
           path="/login" 
-          element={!user ? <Login onLogin={login} /> : <Navigate to="/dashboard" replace />} 
+          element={!user ? <LoginForm /> : <Navigate to="/dashboard" replace />} 
         />
         
         {/* Protected Routes with Layout */}

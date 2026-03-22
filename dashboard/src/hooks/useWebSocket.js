@@ -11,9 +11,15 @@ export const useWebSocket = (url) => {
 
   const connect = useCallback(() => {
     try {
-      // Get the WebSocket URL from the current location
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}${url}`;
+      // Check if the URL is already absolute
+      let wsUrl;
+      if (url.startsWith('ws://') || url.startsWith('wss://')) {
+        wsUrl = url;
+      } else {
+        // Get the WebSocket URL from the current location
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${protocol}//${window.location.host}${url}`;
+      }
       
       ws.current = new WebSocket(wsUrl);
 
