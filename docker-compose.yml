@@ -98,36 +98,45 @@ services:
     networks:
       - edr-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/api/public/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/v1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  # Enhanced React Dashboard
-  dashboard:
+  # Enhanced Mobile Server
+  mobile-server:
     build:
-      context: ./dashboard
+      context: ./mobile
       dockerfile: Dockerfile
-    container_name: cyberhandsome-edr-dashboard
+    container_name: cyberhandsome-mobile-server
     restart: unless-stopped
     environment:
-      REACT_APP_API_URL: "http://localhost:8081"
-      REACT_APP_WS_URL: "ws://localhost:8081"
-      REACT_APP_VERSION: "2.0.0"
-      NODE_ENV: "production"
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "8082"
+      LOG_LEVEL: "info"
+      ENABLE_CORS: "true"
+      
+      # Database Configuration
+      MONGO_URI: "mongodb://cyberhandsome:super_secure_password@mongodb:27017"
     ports:
-      - "3000:80"
+      - "8082:8082"
+      - "9091:9091"  # Metrics port
+    volumes:
+      - cyberhandsome_models:/app/models
+      - cyberhandsome_logs:/app/logs
+      - cyberhandsome_quarantine:/var/lib/cyberhandsome/quarantine
     depends_on:
-      - backend
+      - mongodb
     networks:
       - edr-network
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80"]
+      test: ["CMD", "curl", "-f", "http://localhost:8082/api/public/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
 
+  
 volumes:
   # Database volumes
   cyberhandsome_mongodb_data:

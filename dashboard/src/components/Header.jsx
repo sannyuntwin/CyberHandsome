@@ -1,6 +1,8 @@
+
 import React from 'react'
 import { Button } from './ui/button'
 import { User, LogOut, Bell } from 'lucide-react'
+import { ThemeToggle } from './ui/ThemeToggle'
 
 const Header = ({ user, onLogout }) => {
   return (
@@ -11,19 +13,17 @@ const Header = ({ user, onLogout }) => {
         </div>
         
         <div className="flex items-center space-x-4">
+          <ThemeToggle />
+          <div className="flex items-center space-x-2">
+            <User className="h-4 w-4" />
+            <span className="text-sm font-medium">{user?.username || 'Admin'}</span>
+          </div>
           <Button variant="ghost" size="icon">
             <Bell className="h-4 w-4" />
           </Button>
-          
-          <div className="flex items-center space-x-2">
-            <div className="flex items-center space-x-2">
-              <User className="h-4 w-4" />
-              <span className="text-sm font-medium">{user?.username || 'Admin'}</span>
-            </div>
-            <Button variant="ghost" size="icon" onClick={onLogout}>
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
+          <Button variant="ghost" size="icon" onClick={onLogout}>
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </header>

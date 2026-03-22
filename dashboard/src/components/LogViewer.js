@@ -36,31 +36,31 @@ const LogViewer = ({ logs, compact = false }) => {
   const getLogTypeColor = (logType) => {
     switch (logType) {
       case 'new_process':
-        return 'bg-green-50 border-green-200 text-green-900';
+        return 'bg-success-500/10 border-success-500/20 text-foreground';
       case 'process_scan':
-        return 'bg-blue-50 border-blue-200 text-blue-900';
+        return 'bg-primary/10 border-primary/20 text-foreground';
       default:
-        return 'bg-gray-50 border-gray-200 text-gray-900';
+        return 'bg-muted/50 border-border text-foreground';
     }
   };
 
   const getLogTypeIcon = (logType) => {
     switch (logType) {
       case 'new_process':
-        return <div className="w-2 h-2 bg-green-500 rounded-full"></div>;
+        return <div className="w-2 h-2 bg-success-500 rounded-full"></div>;
       case 'process_scan':
-        return <div className="w-2 h-2 bg-blue-500 rounded-full"></div>;
+        return <div className="w-2 h-2 bg-primary rounded-full"></div>;
       default:
-        return <div className="w-2 h-2 bg-gray-500 rounded-full"></div>;
+        return <div className="w-2 h-2 bg-muted-foreground rounded-full"></div>;
     }
   };
 
   if (logs.length === 0) {
     return (
       <div className="p-8 text-center">
-        <Terminal className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <p className="text-gray-500">No logs available</p>
-        <p className="text-sm text-gray-400 mt-2">Logs will appear here when agents send data</p>
+        <Terminal className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <p className="text-muted-foreground">No logs available</p>
+        <p className="text-sm text-muted-foreground/70 mt-2">Logs will appear here when agents send data</p>
       </div>
     );
   }
@@ -86,11 +86,11 @@ const LogViewer = ({ logs, compact = false }) => {
                       <span className="font-medium text-sm">
                         {log.log_type === 'new_process' ? 'New Process Detected' : 'Process Scan'}
                       </span>
-                      <span className="text-xs px-2 py-1 bg-white bg-opacity-50 rounded">
+                      <span className="text-xs px-2 py-1 bg-background/50 rounded">
                         {log.processes?.length || 0} processes
                       </span>
                     </div>
-                    <div className="flex items-center space-x-4 text-xs text-gray-600 mt-1">
+                    <div className="flex items-center space-x-4 text-xs text-muted-foreground mt-1">
                       <div className="flex items-center space-x-1">
                         <Monitor className="h-3 w-3" />
                         <span>{log.device_id}</span>
@@ -109,7 +109,7 @@ const LogViewer = ({ logs, compact = false }) => {
                 {log.processes && log.processes.length > 0 && (
                   <button
                     onClick={() => toggleLogExpansion(logId)}
-                    className="p-1 hover:bg-white hover:bg-opacity-50 rounded transition-colors"
+                    className="p-1 hover:bg-background/50 rounded transition-colors"
                   >
                     {isExpanded ? (
                       <ChevronDown className="h-4 w-4" />
@@ -123,16 +123,16 @@ const LogViewer = ({ logs, compact = false }) => {
               {/* Expanded Process Details */}
               {isExpanded && log.processes && (
                 <div className="mt-4 space-y-2">
-                  <div className="text-xs font-medium text-gray-700 mb-2">Process Details:</div>
+                  <div className="text-xs font-medium text-foreground mb-2">Process Details:</div>
                   {log.processes.slice(0, compact ? 3 : 10).map((process, procIndex) => (
-                    <div key={procIndex} className="bg-white bg-opacity-50 rounded p-3">
+                    <div key={procIndex} className="bg-background/50 rounded p-3">
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center space-x-2">
                           <Terminal className="h-3 w-3" />
                           <span className="font-medium text-sm">{process.name}</span>
-                          <span className="text-xs text-gray-600">PID: {process.pid}</span>
+                          <span className="text-xs text-muted-foreground">PID: {process.pid}</span>
                         </div>
-                        <div className="flex items-center space-x-3 text-xs text-gray-600">
+                        <div className="flex items-center space-x-3 text-xs text-muted-foreground">
                           {process.cpu_percent > 0 && (
                             <div className="flex items-center space-x-1">
                               <Cpu className="h-3 w-3" />
@@ -149,13 +149,13 @@ const LogViewer = ({ logs, compact = false }) => {
                       </div>
                       
                       {process.executable && (
-                        <div className="text-xs text-gray-600 truncate mb-1">
+                        <div className="text-xs text-muted-foreground truncate mb-1">
                           Path: {process.executable}
                         </div>
                       )}
                       
                       {process.cmdline && (
-                        <div className="text-xs text-gray-600 font-mono bg-gray-100 p-1 rounded truncate">
+                        <div className="text-xs text-muted-foreground font-mono bg-muted p-1 rounded truncate">
                           {process.cmdline}
                         </div>
                       )}
@@ -163,7 +163,7 @@ const LogViewer = ({ logs, compact = false }) => {
                   ))}
                   
                   {!compact && log.processes.length > 10 && (
-                    <div className="text-xs text-gray-500 text-center py-2">
+                    <div className="text-xs text-muted-foreground text-center py-2">
                       ... and {log.processes.length - 10} more processes
                     </div>
                   )}

@@ -22,6 +22,7 @@ import ForensicsInvestigation from './components/Forensics/ForensicsInvestigatio
 import MultiTenantManagement from './components/Tenant/MultiTenantManagement';
 import ComplianceReporting from './components/Compliance/ComplianceReporting';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { 
   LayoutDashboard, 
   Network, 
@@ -196,9 +197,11 @@ const AppContent = () => {
   );
 };
 
-export const App = () => (
+const App = () => (
   <AuthProvider>
-    <AppContent />
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   </AuthProvider>
 );
 

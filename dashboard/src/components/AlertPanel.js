@@ -4,10 +4,10 @@ import { AlertTriangle, AlertCircle, Info, Terminal, Clock } from 'lucide-react'
 const AlertPanel = ({ alerts, compact = false }) => {
   const getSeverityColor = (severity) => {
     const colors = {
-      critical: 'bg-red-50 border-red-200 text-red-900',
-      high: 'bg-orange-50 border-orange-200 text-orange-900',
-      medium: 'bg-yellow-50 border-yellow-200 text-yellow-900',
-      low: 'bg-blue-50 border-blue-200 text-blue-900'
+      critical: 'bg-danger-500/10 border-danger-500/20 text-foreground',
+      high: 'bg-warning-500/10 border-warning-500/20 text-foreground',
+      medium: 'bg-warning-500/5 border-warning-500/10 text-foreground',
+      low: 'bg-primary/10 border-primary/20 text-foreground'
     };
     return colors[severity] || colors.low;
   };
@@ -15,22 +15,22 @@ const AlertPanel = ({ alerts, compact = false }) => {
   const getSeverityIcon = (severity) => {
     switch (severity) {
       case 'critical':
-        return <AlertTriangle className="h-5 w-5 text-red-600" />;
+        return <AlertTriangle className="h-5 w-5 text-danger-500" />;
       case 'high':
-        return <AlertCircle className="h-5 w-5 text-orange-600" />;
+        return <AlertCircle className="h-5 w-5 text-warning-500" />;
       case 'medium':
-        return <AlertCircle className="h-5 w-5 text-yellow-600" />;
+        return <AlertCircle className="h-5 w-5 text-warning-600" />;
       default:
-        return <Info className="h-5 w-5 text-blue-600" />;
+        return <Info className="h-5 w-5 text-primary" />;
     }
   };
 
   const getSeverityBadge = (severity) => {
     const badges = {
-      critical: 'bg-red-100 text-red-800',
-      high: 'bg-orange-100 text-orange-800',
-      medium: 'bg-yellow-100 text-yellow-800',
-      low: 'bg-blue-100 text-blue-800'
+      critical: 'bg-danger-500/20 text-danger-700 dark:bg-danger-500/30 dark:text-danger-400',
+      high: 'bg-warning-500/20 text-warning-700 dark:bg-warning-500/30 dark:text-warning-400',
+      medium: 'bg-warning-500/10 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+      low: 'bg-primary/20 text-primary-700 dark:bg-primary/30 dark:text-primary-400'
     };
     return badges[severity] || badges.low;
   };
@@ -57,9 +57,9 @@ const AlertPanel = ({ alerts, compact = false }) => {
   if (alerts.length === 0) {
     return (
       <div className="p-8 text-center">
-        <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-        <p className="text-gray-500">No security alerts</p>
-        <p className="text-sm text-gray-400 mt-2">System is operating normally</p>
+        <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+        <p className="text-muted-foreground">No security alerts</p>
+        <p className="text-sm text-muted-foreground/70 mt-2">System is operating normally</p>
       </div>
     );
   }
@@ -93,17 +93,17 @@ const AlertPanel = ({ alerts, compact = false }) => {
                 
                 {/* Process Information */}
                 {alert.process_info && (
-                  <div className="bg-white bg-opacity-50 rounded p-2 mb-2">
+                  <div className="bg-background/50 rounded p-2 mb-2">
                     <div className="flex items-center space-x-2 text-xs">
                       <Terminal className="h-3 w-3" />
                       <span className="font-medium">{alert.process_info.name}</span>
-                      <span className="text-gray-600">PID: {alert.process_info.pid}</span>
+                      <span className="text-muted-foreground">PID: {alert.process_info.pid}</span>
                       {alert.process_info.cpu_percent > 0 && (
-                        <span className="text-gray-600">CPU: {alert.process_info.cpu_percent.toFixed(1)}%</span>
+                        <span className="text-muted-foreground">CPU: {alert.process_info.cpu_percent.toFixed(1)}%</span>
                       )}
                     </div>
                     {alert.process_info.cmdline && (
-                      <div className="mt-1 text-xs text-gray-600 truncate">
+                      <div className="mt-1 text-xs text-muted-foreground truncate">
                         {alert.process_info.cmdline}
                       </div>
                     )}
@@ -112,7 +112,7 @@ const AlertPanel = ({ alerts, compact = false }) => {
                 
                 {/* Metadata */}
                 <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center space-x-4 text-gray-600">
+                  <div className="flex items-center space-x-4 text-muted-foreground">
                     <div className="flex items-center space-x-1">
                       <Clock className="h-3 w-3" />
                       <span title={formatTime(alert.timestamp)}>
@@ -126,9 +126,9 @@ const AlertPanel = ({ alerts, compact = false }) => {
                   
                   <div className="flex items-center space-x-2">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                      alert.status === 'open' ? 'bg-red-100 text-red-800' :
-                      alert.status === 'investigating' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
+                      alert.status === 'open' ? 'bg-danger-500/20 text-danger-700 dark:text-danger-400' :
+                      alert.status === 'investigating' ? 'bg-warning-500/20 text-warning-700 dark:text-warning-400' :
+                      'bg-success-500/20 text-success-700 dark:text-success-400'
                     }`}>
                       {alert.status}
                     </span>

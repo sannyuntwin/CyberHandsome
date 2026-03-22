@@ -20,7 +20,7 @@ const RealTimeAlerts = () => {
   });
   
   // WebSocket connection for real-time alerts
-  const { lastMessage } = useWebSocket('/ws/alerts');
+  const { lastMessage } = useWebSocket('ws://localhost:8081/ws/alerts');
 
   useEffect(() => {
     fetchAlerts();

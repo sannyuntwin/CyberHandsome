@@ -134,12 +134,12 @@ const ThreatIntelDashboard = () => {
 
   const getSeverityColor = (severity) => {
     const colors = {
-      low: 'bg-blue-100 text-blue-800',
-      medium: 'bg-yellow-100 text-yellow-800',
-      high: 'bg-orange-100 text-orange-800',
-      critical: 'bg-red-100 text-red-800'
+      low: 'bg-primary/20 text-primary-700 dark:text-primary-400',
+      medium: 'bg-warning-500/20 text-warning-700 dark:text-warning-400',
+      high: 'bg-warning-500/20 text-warning-700 dark:text-warning-400',
+      critical: 'bg-danger-500/20 text-danger-700 dark:text-danger-400'
     };
-    return colors[severity] || 'bg-gray-100 text-gray-800';
+    return colors[severity] || 'bg-muted text-muted-foreground';
   };
 
   const getTypeIcon = (type) => {
@@ -225,7 +225,7 @@ const ThreatIntelDashboard = () => {
             <CardTitle className="text-sm">Critical</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.bySeverity.critical || 0}</div>
+            <div className="text-2xl font-bold text-danger-500">{stats.bySeverity.critical || 0}</div>
           </CardContent>
         </Card>
         <Card>
@@ -233,7 +233,7 @@ const ThreatIntelDashboard = () => {
             <CardTitle className="text-sm">High</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.bySeverity.high || 0}</div>
+            <div className="text-2xl font-bold text-warning-500">{stats.bySeverity.high || 0}</div>
           </CardContent>
         </Card>
         <Card>
