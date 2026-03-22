@@ -1,13 +1,13 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: mongodb-replicaset
+  name: mongodb
   namespace: cyberhandsome
   labels:
     app: mongodb
     tier: database
 spec:
-  serviceName: mongodb-replicaset
+  serviceName: mongodb-service
   replicas: 3
   selector:
     matchLabels:
@@ -18,6 +18,10 @@ spec:
         app: mongodb
         tier: database
     spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
       - name: mongodb
         image: mongo:6.0
@@ -25,38 +29,34 @@ spec:
         ports:
         - containerPort: 27017
           name: mongodb
+          protocol: TCP
         env:
         - name: MONGO_INITDB_ROOT_USERNAME
           valueFrom:
             secretKeyRef:
               name: cyberhandsome-secrets
-              key: mongo-user
+              key: mongodb-username
         - name: MONGO_INITDB_ROOT_PASSWORD
           valueFrom:
             secretKeyRef:
               name: cyberhandsome-secrets
-              key: mongo-password
-        command:
-        - mongod
-        - --replSet
-        - cyberhandsome-rs
-        - --bind_ip_all
-        - --auth
-        - --keyFile
-        - /etc/mongodb-key/mongodb-key
+              key: mongodb-password
+        - name: MONGO_INITDB_DATABASE
+          value: "cyberhandsome"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
         volumeMounts:
         - name: mongodb-data
           mountPath: /data/db
-        - name: mongodb-key
-          mountPath: /etc/mongodb-key
-          readOnly: true
-        resources:
-          requests:
-            memory: "512Mi"
-            cpu: "250m"
-          limits:
-            memory: "1Gi"
-            cpu: "500m"
+        - name: mongodb-config
+          mountPath: /data/configdb
+        - name: mongodb-logs
+          mountPath: /var/log/mongodb
         livenessProbe:
           exec:
             command:
@@ -78,122 +78,97 @@ spec:
           timeoutSeconds: 3
           failureThreshold: 3
       volumes:
-      - name: mongodb-key
-        secret:
-          secretName: mongodb-key
-          defaultMode: 0600
-      securityContext:
-        runAsNonRoot: false
-        fsGroup: 999
-  volumeClaimTemplates:
-  - metadata:
-      name: mongodb-data
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      storageClassName: fast-ssd
-      resources:
-        requests:
-          storage: 10Gi
+      - name: mongodb-data
+        persistentVolumeClaim:
+          claimName: mongodb-data-pvc
+      - name: mongodb-config
+        persistentVolumeClaim:
+          claimName: mongodb-config-pvc
+      - name: mongodb-logs
+        persistentVolumeClaim:
+          claimName: mongodb-logs-pvc
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: mongodb-replicaset
+  name: mongodb-service
   namespace: cyberhandsome
   labels:
     app: mongodb
     tier: database
 spec:
+  type: ClusterIP
+  ports:
+  - name: mongodb
+    port: 27017
+    targetPort: 27017
+    protocol: TCP
+  selector:
+    app: mongodb
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-headless-service
+  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
+spec:
+  type: ClusterIP
   clusterIP: None
   ports:
-  - port: 27017
+  - name: mongodb
+    port: 27017
     targetPort: 27017
-    name: mongodb
+    protocol: TCP
   selector:
     app: mongodb
 ---
 apiVersion: v1
-kind: Service
+kind: PersistentVolumeClaim
 metadata:
-  name: mongodb-replicaset-external
+  name: mongodb-data-pvc
   namespace: cyberhandsome
   labels:
     app: mongodb
     tier: database
 spec:
-  type: LoadBalancer
-  ports:
-  - port: 27017
-    targetPort: 27017
-    name: mongodb
-  selector:
-    app: mongodb
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: fast-ssd
+  resources:
+    requests:
+      storage: 100Gi
 ---
-apiVersion: batch/v1
-kind: Job
+apiVersion: v1
+kind: PersistentVolumeClaim
 metadata:
-  name: mongodb-replicaset-init
+  name: mongodb-config-pvc
   namespace: cyberhandsome
   labels:
     app: mongodb
+    tier: database
 spec:
-  template:
-    metadata:
-      labels:
-        app: mongodb
-    spec:
-      restartPolicy: OnFailure
-      containers:
-      - name: mongodb-init
-        image: mongo:6.0
-        command:
-        - mongo
-        - --host
-        - mongodb-replicaset-0.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017
-        - --username
-        - $(MONGO_INITDB_ROOT_USERNAME)
-        - --password
-        - $(MONGO_INITDB_ROOT_PASSWORD)
-        - --authenticationDatabase
-        - admin
-        - --eval
-        - |
-          rs.initiate({
-            _id: "cyberhandsome-rs",
-            members: [
-              { _id: 0, host: "mongodb-replicaset-0.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 2 },
-              { _id: 1, host: "mongodb-replicaset-1.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 1 },
-              { _id: 2, host: "mongodb-replicaset-2.mongodb-replicaset.cyberhandsome.svc.cluster.local:27017", priority: 1 }
-            ]
-          })
-        env:
-        - name: MONGO_INITDB_ROOT_USERNAME
-          valueFrom:
-            secretKeyRef:
-              name: cyberhandsome-secrets
-              key: mongo-user
-        - name: MONGO_INITDB_ROOT_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: cyberhandsome-secrets
-              key: mongo-password
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: fast-ssd
+  resources:
+    requests:
+      storage: 10Gi
 ---
 apiVersion: v1
-kind: Secret
+kind: PersistentVolumeClaim
 metadata:
-  name: mongodb-key
+  name: mongodb-logs-pvc
   namespace: cyberhandsome
-type: Opaque
-data:
-  mongodb-key: <base64-encoded-key-file>
----
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: mongodb-replicaset-pdb
-  namespace: cyberhandsome
+  labels:
+    app: mongodb
+    tier: database
 spec:
-  minAvailable: 2
-  selector:
-    matchLabels:
-      app: mongodb
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: fast-ssd
+  resources:
+    requests:
+      storage: 20Gi

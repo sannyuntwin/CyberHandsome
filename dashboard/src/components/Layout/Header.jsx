@@ -1,8 +1,8 @@
 
 import React from 'react'
-import { Button } from './ui/button'
+import { Button } from '../ui/button'
 import { User, LogOut, Bell } from 'lucide-react'
-import { ThemeToggle } from './ui/ThemeToggle'
+import { ThemeToggle } from '../Settings/ThemeToggle'
 
 const Header = ({ user, onLogout }) => {
   return (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarProviderComponent } from '../ui/sidebar';
-import Header from '../Header';
+import Header from './Header';
 import { Shield } from 'lucide-react';
 
 const AuthenticatedLayout = ({ user, logout, navigation }) => {

@@ -22,7 +22,7 @@ import ForensicsInvestigation from './components/Forensics/ForensicsInvestigatio
 import MultiTenantManagement from './components/Tenant/MultiTenantManagement';
 import ComplianceReporting from './components/Compliance/ComplianceReporting';
 import { AuthProvider, useAuth } from './hooks/useAuth';
-import { ThemeProvider } from './contexts/ThemeContext';
+import { ThemeProvider } from './components/Settings/ThemeContext';
 import { 
   LayoutDashboard, 
   Network, 
