@@ -130,7 +130,76 @@ export const API_ENDPOINTS = {
   EXECUTE_PLAYBOOK: '/api/v1/playbooks/:id/execute',
   PLAYBOOK_STATISTICS: '/api/v1/playbooks/statistics',
   PLAYBOOK_ENGINE_START: '/api/v1/playbooks/start',
-  PLAYBOOK_ENGINE_STOP: '/api/v1/playbooks/stop'
+  PLAYBOOK_ENGINE_STOP: '/api/v1/playbooks/stop',
+  
+  // Executive Dashboard
+  EXECUTIVE_DASHBOARD: '/api/v1/executive/dashboard',
+  EXECUTIVE_METRICS: '/api/v1/executive/metrics',
+  EXECUTIVE_KPIS: '/api/v1/executive/kpis',
+  EXECUTIVE_REPORTS: '/api/v1/executive/reports',
+  
+  // AI Insights
+  AI_INSIGHTS: '/api/v1/ai/insights',
+  AI_QUERY: '/api/v1/ai/query',
+  AI_PREDICTIONS: '/api/v1/ai/predictions',
+  AI_MODELS: '/api/v1/ai/models',
+  
+  // Threat Map
+  THREAT_MAP: '/api/v1/threat-map',
+  THREAT_REGIONS: '/api/v1/threat-map/regions',
+  THREAT_ACTORS: '/api/v1/threat-map/actors',
+  THREAT_LANDSCAPE: '/api/v1/threat-map/landscape',
+  
+  // Financial Metrics
+  FINANCIAL_METRICS: '/api/v1/financial/metrics',
+  FINANCIAL_ROI: '/api/v1/financial/roi',
+  FINANCIAL_BUDGET: '/api/v1/financial/budget',
+  FINANCIAL_VENDORS: '/api/v1/financial/vendors',
+  
+  // Zero Trust
+  ZERO_TRUST_STATUS: '/api/v1/zero-trust/status',
+  ZERO_TRUST_POLICIES: '/api/v1/zero-trust/policies',
+  ZERO_TRUST_SESSIONS: '/api/v1/zero-trust/sessions',
+  ZERO_TRUST_TRUST: '/api/v1/zero-trust/trust',
+  
+  // Cloud Security
+  CLOUD_SECURITY_STATUS: '/api/v1/cloud-security/status',
+  CLOUD_SECURITY_AWS: '/api/v1/cloud-security/aws',
+  CLOUD_SECURITY_AZURE: '/api/v1/cloud-security/azure',
+  CLOUD_SECURITY_GCP: '/api/v1/cloud-security/gcp',
+  
+  // Mobile Security
+  MOBILE_SECURITY_METRICS: '/api/v1/mobile-security/metrics',
+  MOBILE_SECURITY_BYOD: '/api/v1/mobile-security/byod',
+  MOBILE_SECURITY_REMOTE: '/api/v1/mobile-security/remote',
+  
+  // Business Intelligence
+  BI_ERP_INTEGRATION: '/api/v1/bi/erp',
+  BI_ITSM_INTEGRATION: '/api/v1/bi/itsm',
+  BI_CRM_INTEGRATION: '/api/v1/bi/crm',
+  BI_IMPACT_ANALYSIS: '/api/v1/bi/impact',
+  
+  // Risk Management
+  RISK_ASSESSMENT: '/api/v1/risk/assessment',
+  RISK_SIMULATION: '/api/v1/risk/simulation',
+  RISK_FACTORS: '/api/v1/risk/factors',
+  RISK_MITIGATION: '/api/v1/risk/mitigation',
+  
+  // API Marketplace
+  API_MARKETPLACE_APPS: '/api/v1/marketplace/apps',
+  API_MARKETPLACE_DEVELOPERS: '/api/v1/marketplace/developers',
+  API_MARKETPLACE_INTEGRATIONS: '/api/v1/marketplace/integrations',
+  
+  // Executive Briefing
+  EXECUTIVE_BRIEFING: '/api/v1/executive-briefing',
+  EXECUTIVE_SUMMARY: '/api/v1/executive-briefing/summary',
+  EXECUTIVE_STORY: '/api/v1/executive-briefing/story',
+  
+  // Archive Analysis
+  ARCHIVE_ANALYSIS: '/api/v1/archive/analysis',
+  ARCHIVE_TRENDS: '/api/v1/archive/trends',
+  ARCHIVE_HISTORY: '/api/v1/archive/history',
+  ARCHIVE_EXPORT: '/api/v1/archive/export'
 };
 
 // Helper function to build full API URL

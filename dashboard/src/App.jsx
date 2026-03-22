@@ -40,7 +40,19 @@ import {
   Bell,
   Gavel,
   Users,
-  FileCheck
+  FileCheck,
+  TrendingUp,
+  ShieldCheck,
+  DollarSign,
+  Globe,
+  Briefcase,
+  PieChart,
+  Bot,
+  Map,
+  CreditCard,
+  MonitorSpeaker,
+  Building,
+  Archive
 } from 'lucide-react';
 
 const AppContent = () => {
@@ -143,6 +155,85 @@ const AppContent = () => {
       href: "/compliance",
       component: ComplianceReporting
     },
+    // Enhanced Executive Dashboard Features
+    {
+      title: "Executive Dashboard",
+      icon: TrendingUp,
+      href: "/executive",
+      component: () => <div>Executive Dashboard - Coming Soon</div>
+    },
+    {
+      title: "AI Insights",
+      icon: Bot,
+      href: "/ai-insights",
+      component: () => <div>AI Insights - Coming Soon</div>
+    },
+    {
+      title: "Threat Map",
+      icon: Map,
+      href: "/threat-map",
+      component: () => <div>Threat Map - Coming Soon</div>
+    },
+    {
+      title: "Financial Metrics",
+      icon: DollarSign,
+      href: "/financial",
+      component: () => <div>Financial Metrics - Coming Soon</div>
+    },
+    {
+      title: "Zero Trust",
+      icon: ShieldCheck,
+      href: "/zero-trust",
+      component: () => <div>Zero Trust - Coming Soon</div>
+    },
+    {
+      title: "Cloud Security",
+      icon: Globe,
+      href: "/cloud-security",
+      component: () => <div>Cloud Security - Coming Soon</div>
+    },
+    {
+      title: "Mobile Security",
+      icon: Smartphone,
+      href: "/mobile-security",
+      component: () => <div>Mobile Security - Coming Soon</div>
+    },
+    {
+      title: "Business Intelligence",
+      icon: Briefcase,
+      href: "/business-intelligence",
+      component: () => <div>Business Intelligence - Coming Soon</div>
+    },
+    {
+      title: "Risk Management",
+      icon: PieChart,
+      href: "/risk-management",
+      component: () => <div>Risk Management - Coming Soon</div>
+    },
+    {
+      title: "API Marketplace",
+      icon: CreditCard,
+      href: "/api-marketplace",
+      component: () => <div>API Marketplace - Coming Soon</div>
+    },
+    {
+      title: "Executive Briefing",
+      icon: MonitorSpeaker,
+      href: "/executive-briefing",
+      component: () => <div>Executive Briefing - Coming Soon</div>
+    },
+    {
+      title: "ERP Integration",
+      icon: Building,
+      href: "/erp-integration",
+      component: () => <div>ERP Integration - Coming Soon</div>
+    },
+    {
+      title: "Archive Analysis",
+      icon: Archive,
+      href: "/archive-analysis",
+      component: () => <div>Archive Analysis - Coming Soon</div>
+    },
     {
       title: "Settings",
       icon: SettingsIcon,
@@ -187,6 +278,20 @@ const AppContent = () => {
           <Route path="/forensics" element={<ForensicsInvestigation />} />
           <Route path="/tenant" element={<MultiTenantManagement />} />
           <Route path="/compliance" element={<ComplianceReporting />} />
+          {/* Enhanced Executive Dashboard Features */}
+          <Route path="/executive" element={<div>Executive Dashboard - Coming Soon</div>} />
+          <Route path="/ai-insights" element={<div>AI Insights - Coming Soon</div>} />
+          <Route path="/threat-map" element={<div>Threat Map - Coming Soon</div>} />
+          <Route path="/financial" element={<div>Financial Metrics - Coming Soon</div>} />
+          <Route path="/zero-trust" element={<div>Zero Trust - Coming Soon</div>} />
+          <Route path="/cloud-security" element={<div>Cloud Security - Coming Soon</div>} />
+          <Route path="/mobile-security" element={<div>Mobile Security - Coming Soon</div>} />
+          <Route path="/business-intelligence" element={<div>Business Intelligence - Coming Soon</div>} />
+          <Route path="/risk-management" element={<div>Risk Management - Coming Soon</div>} />
+          <Route path="/api-marketplace" element={<div>API Marketplace - Coming Soon</div>} />
+          <Route path="/executive-briefing" element={<div>Executive Briefing - Coming Soon</div>} />
+          <Route path="/erp-integration" element={<div>ERP Integration - Coming Soon</div>} />
+          <Route path="/archive-analysis" element={<div>Archive Analysis - Coming Soon</div>} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
         
